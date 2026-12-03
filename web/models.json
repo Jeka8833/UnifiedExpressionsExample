@@ -1,0 +1,21 @@
+{
+  "$schema_note": "List of models shown by the inspector. 'file' is resolved relative to this JSON file. kind: face | tongue | generic. Optional: mouthTarget [x,y,z] (model space) overrides the 'Mouth' camera anchor; description; units.",
+  "models": [
+    {
+      "id": "face",
+      "name": "Face",
+      "kind": "face",
+      "file": "../output/blender/face_decomposed.glb",
+      "units": "cm",
+      "description": "ICT FaceKit decomposed into Unified Expressions base shapes (65 morph targets)."
+    },
+    {
+      "id": "tongue",
+      "name": "Tongue",
+      "kind": "tongue",
+      "file": "../output/blender/tongue.glb",
+      "units": "cm",
+      "description": "Claire tongue with 16 source shapes, remapped to the 12 VRCFT tongue parameters."
+    }
+  ]
+}
