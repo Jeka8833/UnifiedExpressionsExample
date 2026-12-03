@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0c1017">
+  <title>Unified Expressions Studio — 3D Blendshape &amp; Tongue Inspector</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script type="importmap">
+    {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}
+  </script>
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <header class="topbar">
+      <div class="brand"><div><h1>Unified Expressions Studio</h1><p class="subtitle">3D Facial Blendshape Inspector, Anatomy Guide &amp; VRCFT Tongue Mapper</p></div></div>
+      <div class="toolbar-group" title="Select active model"><button class="btn-chip active" data-model-switch="face">Face</button><button class="btn-chip" data-model-switch="tongue">Tongue</button></div>
+      <div class="toolbar-group">
+        <button class="btn-chip active" data-view-mode="0">Clay PBR</button><button class="btn-chip" data-view-mode="1">Deform Heatmap</button><button class="btn-chip" data-view-mode="2">Vector RGB</button><button class="btn-chip" data-view-mode="3">Sculpt MatCap</button><button class="btn-chip" data-view-mode="4">Normals</button>
+      </div>
+      <div class="toolbar-group"><button id="btnWireframe" class="btn-chip">Wireframe</button><button id="btnGhost" class="btn-chip">Neutral Ghost</button><button id="btnGuides" class="btn-chip">Guides</button><button id="btnXray" class="btn-chip">Face X-Ray</button></div>
+      <div class="toolbar-actions"><button id="btnMediaPipe" class="btn-primary">🎥 <span>MediaPipe</span></button><button id="btnDownloads" class="btn-accent">⬇ <span>Download .GLB</span></button><button id="btnScreenshot" class="btn-icon" title="Screenshot PNG">📷</button></div>
+    </header>
+    <main class="workspace">
+      <section class="viewport-wrap"><canvas id="glCanvas"></canvas>
+        <div class="viewport-hud top-left"><div class="hud-pill-row"><button class="hud-btn" data-cam="front">Front</button><button class="hud-btn" data-cam="threeQuarter">3/4</button><button class="hud-btn" data-cam="left">Left</button><button class="hud-btn" data-cam="right">Right</button><button class="hud-btn" data-cam="mouth">Mouth / Tongue</button><button class="hud-btn" data-cam="fit">Fit</button></div><div id="statusBadge" class="status-pill">Loading models…</div></div>
+        <div id="shaderLegend" class="viewport-hud bottom-left hidden"><div id="heatmapLegendContent" class="legend-card hidden"><div class="legend-title">Vertex Displacement (Δ from Neutral)</div><div class="heat-gradient"></div><div class="heat-labels"><span>0</span><span id="heatMidLabel">0.5</span><span id="heatMaxLabel">1.0</span></div><label class="legend-slider"><span>Sensitivity</span><input id="heatSensSlider" type="range" min="0.05" max="5" step="0.05" value="1"></label></div><div id="vectorLegendContent" class="legend-card hidden"><div class="legend-title">Displacement Direction (RGB)</div><div class="vec-axes"><span class="axis-x">R: ±X (Left/Right)</span><span class="axis-y">G: ±Y (Up/Down)</span><span class="axis-z">B: ±Z (Forward/Back)</span></div></div></div>
+        <div id="mediapipePanel" class="mediapipe-pip hidden"><div class="pip-header"><span>MediaPipe FaceLandmarker</span><button id="btnClosePip" class="btn-mini">✕</button></div><div class="pip-video-wrap"><video id="mpVideo" playsinline muted></video><canvas id="mpOverlay"></canvas><div id="mpStatusText" class="pip-status">Idle…</div></div><div class="pip-controls"><div class="pip-row"><button id="btnStartMp" class="btn-primary btn-sm">Start Camera</button><button id="btnCalibrateMp" class="btn-chip btn-sm">Calibrate Pose</button></div><label class="chk-row"><input id="chkMpMirror" type="checkbox" checked> <span>Mirror L/R</span></label><label class="chk-row"><input id="chkMpHead" type="checkbox" checked> <span>Head Rotation</span></label><label class="range-mini"><span>Smoothing</span><input id="mpSmooth" type="range" min="0" max="0.85" step="0.05" value="0.35"></label><label class="range-mini"><span>Gain</span><input id="mpGain" type="range" min="0.5" max="2" step="0.05" value="1"></label><div id="mpTelemetry" class="mp-telemetry"></div></div></div>
+      </section>
+      <aside class="inspector"><nav class="tabs-bar"><button class="tab-btn active" data-tab="blendshapes">Blendshapes</button><button class="tab-btn" data-tab="vrcft">VRCFT Tongue</button><button class="tab-btn" data-tab="anatomy">Anatomy</button><button class="tab-btn" data-tab="scene">Scene</button></nav>
+        <div class="tab-panel active" id="tab-blendshapes"><div class="panel-controls"><div class="row-gap"><input id="morphSearch" type="search" class="text-input" placeholder="Search (smile, tongue, funnel…)"><button id="btnResetMorphs" class="btn-chip">Reset 0</button></div><div id="regionPills" class="region-pills"></div></div><div id="morphList" class="scroll-list"></div><div id="anatomyCoach" class="anatomy-coach"><div class="coach-header"><span class="coach-badge" id="coachRegion">COACH</span><strong id="coachTitle">Select a blendshape</strong><span class="coach-au" id="coachAu"></span></div><p id="coachSummary" class="coach-text">Click any blendshape above or press Solo to inspect its anatomy and sculpting guidance.</p><div id="coachMuscle" class="coach-meta"></div><div id="coachTip" class="coach-tip"></div></div></div>
+        <div class="tab-panel" id="tab-vrcft"><div class="vrcft-banner"><strong>Claire Tongue → VRCFT Unified Expressions Bridge</strong><p>NVIDIA Claire provides 16 tongue shapes (Tip/Roll/Stretch/Wide/Narrow), while VRCFT expects 12 tongue parameters. Tune mixing weights and export a Blender baking script.</p><div class="row-gap wrap"><label class="chk-pill"><input id="chkVrcftTestCond" type="checkbox"> <span>Auto TestCondition (JawOpen / Out)</span></label></div><div class="row-gap wrap actions-row"><button id="btnVrcftResetVals" class="btn-chip btn-sm">Reset 0</button><button id="btnVrcftResetMap" class="btn-chip btn-sm">Reset Matrix</button><button id="btnExportBlenderPy" class="btn-primary btn-sm">🐍 Blender .py</button><button id="btnExportVrcftJson" class="btn-chip btn-sm">JSON</button><label class="btn-chip btn-sm btn-upload"><span>Import</span><input id="importVrcftJson" type="file" accept=".json" hidden></label></div></div><div id="vrcftList" class="scroll-list"></div></div>
+        <div class="tab-panel" id="tab-anatomy"><div class="scroll-list anatomy-guide-body" id="anatomyGuideContainer"></div></div>
+        <div class="tab-panel" id="tab-scene"><div class="scroll-list"><div class="section-card"><h3>Lighting &amp; Shading</h3><label class="control-row"><span>Key Light Angle</span><input id="lightAzimuth" type="range" min="-180" max="180" step="5" value="30"></label><label class="control-row"><span>Lighting over Heatmap</span><input id="lightMixSlider" type="range" min="0" max="1" step="0.05" value="0.5"></label><button id="btnExportPoseJson" class="btn-chip btn-sm">Export Pose JSON</button></div></div></div>
+      </aside>
+    </main>
+    <div id="downloadModal" class="modal-backdrop hidden"><div class="modal-card"><div class="modal-header"><h2>Download 3D Models (.GLB)</h2><button id="btnCloseDownload" class="btn-mini">✕</button></div><p class="modal-desc">Files include the base mesh, UVs, and all Shape Keys (Morph Targets), ready for Blender, Unity, and Unreal Engine.</p><div id="downloadList" class="download-list"></div><div class="modal-footer-note"><strong>Blender / Unity Tip:</strong> <span>Importing GLB into Blender exposes all blendshapes under Object Data Properties → Shape Keys. Use the generated script in the VRCFT Tongue tab to bake VRCFT tongue keys.</span></div></div></div>
+  </div>
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>

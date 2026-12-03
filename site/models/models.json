@@ -1,0 +1,158 @@
+{
+  "schemaVersion": 1,
+  "models": [
+    {
+      "id": "face_decomposed",
+      "filename": "face_decomposed.glb",
+      "url": "./models/face_decomposed.glb",
+      "title": "ICT-FaceKit Decomposed (Unified Expressions)",
+      "category": "face",
+      "description": "Face mesh with ARKit blendshapes geodesically decomposed into VRCFT Unified Expressions.",
+      "visibleByDefault": true,
+      "vrcftRole": "face",
+      "transform": {
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": 1.0
+      },
+      "materialDefaults": {
+        "color": "#d1b8ab",
+        "roughness": 0.65
+      },
+      "license": "ICT-FaceKit (USC-ICT)",
+      "stats": {
+        "sizeBytes": 5624588,
+        "verts": 6706,
+        "tris": 13120,
+        "morphCount": 65,
+        "targetNames": [
+          "BrowInnerUpLeft",
+          "BrowInnerUpRight",
+          "BrowLowererLeft",
+          "BrowLowererRight",
+          "BrowOuterUpLeft",
+          "BrowOuterUpRight",
+          "BrowPinchLeft",
+          "BrowPinchRight",
+          "CheekPuffLeft",
+          "CheekPuffRight",
+          "CheekSquintLeft",
+          "CheekSquintRight",
+          "EyeClosedLeft",
+          "EyeClosedRight",
+          "EyeLookDownLeft",
+          "EyeLookDownRight",
+          "EyeLookInLeft",
+          "EyeLookInRight",
+          "EyeLookOutLeft",
+          "EyeLookOutRight",
+          "EyeLookUpLeft",
+          "EyeLookUpRight",
+          "EyeSquintLeft",
+          "EyeSquintRight",
+          "EyeWideLeft",
+          "EyeWideRight",
+          "JawForward",
+          "JawLeft",
+          "JawOpen",
+          "JawRight",
+          "LipFunnelLowerLeft",
+          "LipFunnelLowerRight",
+          "LipFunnelUpperLeft",
+          "LipFunnelUpperRight",
+          "LipPuckerLowerLeft",
+          "LipPuckerLowerRight",
+          "LipPuckerUpperLeft",
+          "LipPuckerUpperRight",
+          "LipSuckLowerLeft",
+          "LipSuckLowerRight",
+          "LipSuckUpperLeft",
+          "LipSuckUpperRight",
+          "MouthClosed",
+          "MouthCornerPullLeft",
+          "MouthCornerPullRight",
+          "MouthDimpleLeft",
+          "MouthDimpleRight",
+          "MouthFrownLeft",
+          "MouthFrownRight",
+          "MouthLowerDownLeft",
+          "MouthLowerDownRight",
+          "MouthLowerLeft",
+          "MouthLowerRight",
+          "MouthPressLeft",
+          "MouthPressRight",
+          "MouthRaiserLower",
+          "MouthRaiserUpper",
+          "MouthStretchLeft",
+          "MouthStretchRight",
+          "MouthUpperLeft",
+          "MouthUpperRight",
+          "MouthUpperUpLeft",
+          "MouthUpperUpRight",
+          "NoseSneerLeft",
+          "NoseSneerRight"
+        ]
+      }
+    },
+    {
+      "id": "tongue",
+      "filename": "tongue.glb",
+      "url": "./models/tongue.glb",
+      "title": "Claire Tongue Blendshapes",
+      "category": "tongue",
+      "description": "16 directional and shape tongue blendshapes extracted from Audio2Face-3D Claire + Maya-ACE topology.",
+      "visibleByDefault": false,
+      "vrcftRole": "tongue",
+      "transform": {
+        "position": [
+          0.0,
+          -3.2,
+          2.2
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": 0.85
+      },
+      "materialDefaults": {
+        "color": "#c75761",
+        "roughness": 0.35
+      },
+      "license": "NVIDIA Audio2Face-3D Claire / Maya-ACE",
+      "stats": {
+        "sizeBytes": 1350548,
+        "verts": 5602,
+        "tris": 11200,
+        "morphCount": 16,
+        "targetNames": [
+          "tongueDown",
+          "tongueIn",
+          "tongueLeft",
+          "tongueNarrow",
+          "tongueRight",
+          "tongueRollDown",
+          "tongueRollLeft",
+          "tongueRollRight",
+          "tongueRollUp",
+          "tongueStretch",
+          "tongueTipDown",
+          "tongueTipLeft",
+          "tongueTipRight",
+          "tongueTipUp",
+          "tongueUp",
+          "tongueWide"
+        ]
+      }
+    }
+  ]
+}
