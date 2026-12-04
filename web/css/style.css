@@ -155,11 +155,9 @@ input[type=search]:focus, select:focus, input.num:focus { border-color: var(--ac
 
 /* ------------------------------------------------------------------ tabs / right panel */
 .tabs { display: flex; border-bottom: 1px solid var(--border); flex: none; }
-.tab { flex: 1; background: none; border: none; padding: 10px; cursor: pointer; color: var(--muted); border-bottom: 2px solid transparent; font-weight: 550; }
+.tab { flex: 1; background: none; border: none; padding: 10px; color: var(--muted); border-bottom: 2px solid transparent; font-weight: 550; }
 .tab.active { color: var(--text); border-bottom-color: var(--accent); }
-.tab:disabled { opacity: .4; cursor: default; }
 .tab-body { flex: 1; min-height: 0; display: flex; flex-direction: column; }
-#tab-mapping { overflow-y: auto; padding: 10px; gap: 8px; }
 
 .toolbar { display: flex; gap: 6px; padding: 10px 10px 6px; }
 .toolbar input[type=search] { flex: 1; min-width: 0; }
@@ -195,7 +193,6 @@ input[type=search]:focus, select:focus, input.num:focus { border-color: var(--ac
 .morph-row.active .name { color: var(--text); font-weight: 550; }
 .morph-row.muted { opacity: .45; }
 .morph-row.soloed .solo { background: var(--accent-2); color: #111; border-color: var(--accent-2); }
-.morph-row.mapped .name::after { content: ' ⇢'; color: var(--r-tongue); }
 .morph-row .eff { position: absolute; left: 10px; right: 10px; bottom: 0; height: 2px; pointer-events: none; }
 .morph-row .eff span { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--accent), var(--accent-2)); opacity: .7; }
 .icon {
@@ -231,30 +228,6 @@ input[type=search]:focus, select:focus, input.num:focus { border-color: var(--ac
 .tip { font-size: 12px; background: #ffb86b0f; border: 1px solid #ffb86b2b; border-radius: 6px; padding: 7px 9px; color: #e9dccb; }
 .tip strong { color: var(--accent-2); font-weight: 600; }
 .doclink { font-size: 11.5px; }
-
-/* ------------------------------------------------------------------ mapping */
-.banner { background: #7aa2ff14; border: 1px solid #7aa2ff40; border-radius: 6px; padding: 7px 10px; font-size: 12px; }
-.map-toolbar { display: flex; flex-wrap: wrap; gap: 5px; }
-.map-status { font-size: 11.5px; color: var(--muted); }
-.map-status .warn { color: var(--warn); }
-.param-card { background: var(--panel-2); border: 1px solid var(--border); border-radius: var(--radius); padding: 7px 9px; display: flex; flex-direction: column; gap: 3px; }
-.param-card.active { border-color: #ff9ec766; }
-.param-head { display: grid; grid-template-columns: 118px 1fr 52px 22px; gap: 6px; align-items: center; }
-.pname { font-weight: 600; font-size: 12.5px; }
-.param-card.active .pname { color: var(--r-tongue); }
-.param-desc { font-size: 11.5px; color: var(--muted); }
-.param-card details summary { cursor: pointer; font: 11px var(--mono); color: var(--faint); list-style: none; padding: 2px 0; }
-.param-card details summary::before { content: '▸ '; }
-.param-card details[open] summary::before { content: '▾ '; }
-.param-card details summary:hover { color: var(--muted); }
-.links { display: flex; flex-direction: column; gap: 4px; padding: 4px 0 2px; }
-.link-row { display: grid; grid-template-columns: 1fr 10px 60px 22px; gap: 5px; align-items: center; }
-.link-row select { padding: 3px 5px; font-size: 12px; min-width: 0; }
-.link-row.missing select { border-color: var(--warn); color: var(--warn); }
-.link-row .times { color: var(--faint); text-align: center; }
-.link-row .num.w { width: 60px; }
-.links .btn.ghost { align-self: flex-start; }
-.map-result { margin-top: 4px; display: flex; flex-direction: column; gap: 6px; }
 
 /* ------------------------------------------------------------------ webcam */
 .video-wrap { position: relative; border-radius: 6px; overflow: hidden; border: 1px solid var(--border); background: #000; aspect-ratio: 4 / 3; }

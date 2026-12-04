@@ -145,10 +145,7 @@ export class MorphPanel extends EventTarget {
       r.row.classList.toggle('active', eff !== 0);
       r.row.classList.toggle('soloed', rig.solo === i);
       r.row.classList.toggle('muted', rig.solo >= 0 && rig.solo !== i);
-      const mapped = rig.mapped[i] !== 0;
-      r.row.classList.toggle('mapped', mapped);
       r.eff.style.width = `${Math.min(100, Math.abs(eff) * 100)}%`;
-      r.eff.title = mapped ? `effective ${fmt(eff)} (manual ${fmt(m)} + mapped ${fmt(rig.mapped[i])})` : '';
     });
     if (this.activeOnlyEl.checked) this.applyFilter();
     else this.metaEl.textContent = this.metaEl.textContent.replace(/· \d+ active/, `· ${rig.activeCount()} active`);

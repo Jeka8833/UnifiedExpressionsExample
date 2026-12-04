@@ -21,7 +21,7 @@ Webcam tracking needs a secure context: `localhost` or HTTPS.
 {
   "models": [
     { "id": "face",   "name": "Face",   "kind": "face",   "file": "../output/blender/face_decomposed.glb", "units": "cm" },
-    { "id": "tongue", "name": "Tongue", "kind": "tongue", "file": "../output/blender/tongue.glb",          "units": "cm" }
+    { "id": "tongue", "name": "Tongue", "kind": "tongue", "file": "../output/blender/tongue_vrcft.glb", "units": "cm" }
   ]
 }
 ```
@@ -30,7 +30,7 @@ Webcam tracking needs a secure context: `localhost` or HTTPS.
 |---------------|---------------------------------------------------------------------------------|
 | `id`          | unique id                                                                       |
 | `name`        | tab label                                                                       |
-| `kind`        | `face`, `tongue` or `generic`. Tongue models receive the VRCFT mapping; face models are driven by the webcam. X-ray only works on face models |
+| `kind`        | `face`, `tongue` or `generic`. Face models are driven by the webcam. X-ray only works on face models |
 | `file`        | GLB path, relative to `models.json`                                             |
 | `units`       | label used for displacement values                                              |
 | `description` | tooltip (optional)                                                              |
@@ -44,23 +44,8 @@ You can also drop any `.glb` onto the viewport, or use **Open GLB…**, to inspe
 - **Overlays:** wireframe, neutral ghost, axis guides with grid, displacement vectors, translucent face (X-ray).
 - **Camera:** Front / 3/4 / Side / Mouth presets, **Fit** (frames the *deformed* shape), orbit / pan / zoom, auto-rotate.
 - **Blendshapes:** search, region filter (brows, eyes, cheeks, nose, lips, jaw, tongue), per-shape slider, solo and reset. The info card shows the VRCFT description, muscles, FACS AU, ARKit source, displacement stats and a sculpting tip.
-- **Tongue mapping:** 12 VRCFT parameters, each a list of `target × weight` links into the 16 source shapes. Edits are auto-saved in `localStorage`; reset, import and export as JSON. Default: `data/tongue_mapping.default.json`.
-- **Export:** pose JSON, a Blender script that bakes the 12 VRCFT tongue shape keys (`Basis + Σ weight·(source − Basis)`), mapping JSON, a PNG screenshot, and the source GLBs.
+- **Export:** pose JSON, a PNG screenshot, and the source GLBs.
 - **Webcam:** MediaPipe Face Landmarker. ARKit scores are converted to Unified Expressions (same table as `src/blendshape_compiller/face/mappings.py`), with mirroring, smoothing, gain, head rotation and **Calibrate neutral** (stores the head pose and the resting blendshape scores).
-
-## Mapping JSON format
-
-```json
-{
-  "format": "vrcft-tongue-mapping",
-  "version": 1,
-  "parameters": [
-    { "name": "TongueOut", "links": [ { "target": "tongueStretch", "weight": 1.0 } ] }
-  ]
-}
-```
-
-Import also accepts a plain object: `{ "TongueOut": [ { "target": "...", "weight": 1 } ] }`.
 
 ## Keyboard
 

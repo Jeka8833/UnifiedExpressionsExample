@@ -41,7 +41,6 @@ export class MorphRig {
     const n = this.names.length;
     this.regions = this.names.map(regionOf);
     this.manual = new Float32Array(n);
-    this.mapped = new Float32Array(n);
     this.effectiveWeights = new Float32Array(n);
     this.solo = -1;
     this.version = 0;
@@ -257,7 +256,7 @@ export class MorphRig {
   }
 
   effective(i) {
-    const v = this.manual[i] + this.mapped[i];
+    const v = this.manual[i];
     if (this.solo < 0) return v;
     if (i !== this.solo) return 0;
     return v !== 0 ? v : 1;
@@ -274,15 +273,6 @@ export class MorphRig {
     if (this.manual[i] === val) return;
     this.manual[i] = val;
     this.touch();
-  }
-
-  setMapped(arr) {
-    let changed = false;
-    for (let i = 0; i < this.mapped.length; i++) {
-      const v = arr[i] ?? 0;
-      if (this.mapped[i] !== v) { this.mapped[i] = v; changed = true; }
-    }
-    if (changed) this.touch();
   }
 
   setSolo(i) {

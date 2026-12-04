@@ -13,9 +13,9 @@
       "id": "tongue",
       "name": "Tongue",
       "kind": "tongue",
-      "file": "../output/blender/tongue.glb",
+      "file": "../output/blender/tongue_vrcft.glb",
       "units": "cm",
-      "description": "Claire tongue with 16 source shapes, remapped to the 12 VRCFT tongue parameters."
+      "description": "Claire tongue with the 12 VRCFT / Unified Expressions tongue shapes."
     }
   ]
 }

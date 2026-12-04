@@ -1,13 +1,11 @@
 import { Viewer, VIEWS } from './viewer.js';
 import { MorphRig, loadGltf } from './rig.js';
 import { SHADING_MODES } from './materials.js';
-import { TongueMapping } from './tongueMapping.js';
 import { MorphPanel } from './ui/morphPanel.js';
-import { MappingPanel } from './ui/mappingPanel.js';
 import { renderInfoCard } from './ui/infoCard.js';
 import { renderLegend } from './ui/legend.js';
 import { $, $$, el, toast, fmtLen, pickFile } from './ui/dom.js';
-import { downloadBlob, downloadJSON, poseJSON, blenderBakeScript } from './exporters.js';
+import { downloadBlob, downloadJSON, poseJSON } from './exporters.js';
 import { FaceTracker } from './webcam.js';
 
 const SETTINGS_KEY = 'bsi.settings.v1';
@@ -19,7 +17,6 @@ const state = {
   loading: new Map(),
   active: null,
   activateToken: 0,
-  mapping: null,
   tracker: null,
 };
 
@@ -31,7 +28,6 @@ const morphPanel = new MorphPanel({
   meta: $('#listMeta'),
   activeOnly: $('#activeOnly'),
 });
-let mappingPanel = null;
 
 // ====================================================================== settings
 function loadSettings() {
@@ -58,33 +54,16 @@ Object.assign(viewer.settings, saved.viewer ?? {});
 // ====================================================================== startup
 async function main() {
   buildStaticControls();
-  let cfg, defaults;
+  let cfg;
   const cfgUrl = new URL('models.json', location.href);
   try {
     if (location.protocol === 'file:') throw new Error('file-protocol');
-    [cfg, defaults] = await Promise.all([
-      fetch(cfgUrl).then(okJson),
-      fetch(new URL('data/tongue_mapping.default.json', location.href)).then(okJson),
-    ]);
+    cfg = await fetch(cfgUrl).then(okJson);
   } catch (e) {
     showFatal(e);
     return;
   }
   state.entries = (cfg.models ?? []).map((m) => ({ ...m, kind: m.kind ?? 'generic', url: new URL(m.file, cfgUrl).href }));
-  state.mapping = new TongueMapping(defaults);
-  state.mapping.addEventListener('change', () => applyMappingToRigs());
-
-  mappingPanel = new MappingPanel($('#tab-mapping'), state.mapping);
-  mappingPanel.addEventListener('reset', () => {
-    if (confirm('Reset the tongue mapping to the default? Your custom links will be lost.')) {
-      state.mapping.reset();
-      toast('Mapping reset to default', 'ok');
-    }
-  });
-  mappingPanel.addEventListener('import', importMapping);
-  mappingPanel.addEventListener('export', exportMapping);
-  mappingPanel.setContext({ rig: null, activeKind: null });
-
   buildModelTabs();
   buildGlbLinks();
   setupTracking();
@@ -94,7 +73,7 @@ async function main() {
     return;
   }
   await activate(state.entries[0].id);
-  // Preload the remaining models in the background (mapping panel needs the tongue target names).
+  // Preload the remaining models in the background.
   for (const e of state.entries.slice(1)) ensureRig(e).catch((err) => console.warn('Preload failed', e.id, err));
 }
 
@@ -155,8 +134,6 @@ async function ensureRig(entry, source) {
     const rig = new MorphRig(entry, gltf);
     if (entry.kind === 'auto') rig.kind = entry.kind = guessKind(rig.names);
     state.rigs.set(entry.id, rig);
-    applyMappingToRigs();
-    refreshMappingContext();
     return rig;
   })();
   state.loading.set(entry.id, p);
@@ -197,23 +174,9 @@ async function activate(id, source) {
   viewer.setRig(rig);
   morphPanel.setRig(rig);
   highlightTab();
-  updateMappingTab(rig);
   syncShadingUI();
-  refreshMappingContext();
   updateHud();
   setStatus(`${entry.name}: ${rig.names.length} blendshapes · ${rig.vertexCount.toLocaleString()} vertices`);
-}
-
-function refreshMappingContext() {
-  if (!mappingPanel) return;
-  const tongue = [...state.rigs.values()].find((r) => r.kind === 'tongue') ?? null;
-  mappingPanel.setContext({ rig: tongue, activeKind: state.active?.kind ?? null });
-}
-
-function applyMappingToRigs() {
-  for (const rig of state.rigs.values()) {
-    if (rig.kind === 'tongue') rig.setMapped(state.mapping.compute(rig));
-  }
 }
 
 function showLoading(text) {
@@ -281,11 +244,6 @@ function buildStaticControls() {
   bind('#ovXray', 'xray');
   bind('#autoRotate', 'autoRotate');
 
-  // Right panel tabs
-  for (const t of $$('.tab')) {
-    t.addEventListener('click', () => showTab(t.dataset.tab));
-  }
-
   $('#resetAll').addEventListener('click', () => {
     state.active?.resetAll();
     toast('All manual weights reset');
@@ -300,14 +258,9 @@ function buildStaticControls() {
   $('#expPose').addEventListener('click', () => {
     const rig = state.active;
     if (!rig) return;
-    downloadJSON(`${rig.id}_pose.json`, poseJSON(rig, state.mapping));
+    downloadJSON(`${rig.id}_pose.json`, poseJSON(rig));
     toast('Pose exported', 'ok');
   });
-  $('#expBlender').addEventListener('click', () => {
-    downloadBlob('bake_vrcft_tongue.py', blenderBakeScript(state.mapping), 'text/x-python');
-    toast('Blender script exported — run it with the tongue mesh selected', 'ok');
-  });
-  $('#expMapping').addEventListener('click', exportMapping);
   $('#expShot').addEventListener('click', async () => {
     const blob = await viewer.screenshot();
     if (blob) downloadBlob(`${state.active?.id ?? 'view'}_${viewer.settings.mode}.png`, blob, 'image/png');
@@ -341,19 +294,6 @@ function buildStaticControls() {
   });
 }
 let lastSolo = -1;
-
-/** The tongue mapping only applies to tongue models: hide its tab everywhere else. */
-function updateMappingTab(rig) {
-  const show = rig?.kind === 'tongue';
-  $('.tab[data-tab=mapping]').hidden = !show;
-  if (!show && !$('#tab-mapping').hidden) showTab('shapes');
-}
-
-function showTab(name) {
-  for (const t of $$('.tab')) t.classList.toggle('active', t.dataset.tab === name);
-  $('#tab-shapes').hidden = name !== 'shapes';
-  $('#tab-mapping').hidden = name !== 'mapping';
-}
 
 function setShading(mode) {
   viewer.update({ mode });
@@ -431,7 +371,6 @@ function renderInfo() {
   renderInfoCard($('#infoCard'), {
     rig,
     index: i,
-    mapping: state.mapping,
     onFocus: () => {
       const st = rig.stats[i];
       if (st.wsum) viewer.focus(st.centroid, st.spread);
@@ -440,23 +379,6 @@ function renderInfo() {
     onSolo: () => rig.setSolo(i),
     onSet: (v) => rig.setManual(i, v),
   });
-}
-
-// ====================================================================== mapping import / export
-function exportMapping() {
-  downloadJSON('vrcft_tongue_mapping.json', state.mapping.toJSON());
-  toast('Mapping exported', 'ok');
-}
-
-async function importMapping() {
-  const f = await pickFile('.json,application/json');
-  if (!f) return;
-  try {
-    state.mapping.import(JSON.parse(await f.text()));
-    toast(`Mapping imported from ${f.name}`, 'ok');
-  } catch (e) {
-    toast(`Import failed: ${e.message}`, 'error');
-  }
 }
 
 // ====================================================================== local files
@@ -501,7 +423,7 @@ function onKey(e) {
     case 'x': return toggleSetting('xray');
     case 's': if (state.active && morphPanel.selected >= 0) state.active.setSolo(morphPanel.selected); return;
     case '0': state.active?.resetAll(); return;
-    case '/': e.preventDefault(); showTab('shapes'); $('#search').focus(); return;
+    case '/': e.preventDefault(); $('#search').focus(); return;
     case '?': $('#helpDialog').showModal(); return;
     case 't': {
       const other = state.entries.find((x) => x.kind !== state.active?.kind && (x.kind === 'face' || x.kind === 'tongue'));

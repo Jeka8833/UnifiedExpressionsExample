@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Blendshape Inspector — Face &amp; Tongue</title>
+  <meta name="color-scheme" content="dark" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='7' fill='%237aa2ff'/%3E%3Ccircle cx='8' cy='8' r='3' fill='%23ff9ec7'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="css/style.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo" aria-hidden="true"></span>
+      <span>Blendshape Inspector</span>
+      <span class="sub">Unified Expressions · VRCFT</span>
+    </div>
+    <nav id="modelTabs" class="seg models" aria-label="Models"></nav>
+    <div class="topbar-right">
+      <span id="status" class="status"></span>
+      <button id="openGlb" class="btn" title="Open a local GLB file (or drop it on the viewport)">Open GLB…</button>
+      <button id="helpBtn" class="btn icon-btn" title="Keyboard shortcuts">?</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <!-- ============================== left: view, overlays, camera, tracking, export -->
+    <aside class="panel left" aria-label="View settings">
+      <section class="card">
+        <h3>Shading</h3>
+        <div id="shadingSeg" class="seg wrap"></div>
+        <div id="rangeBox" class="sub-block">
+          <div class="row between">
+            <label for="sens">Sensitivity</label>
+            <span><span id="rangeLabel" class="mono"></span> full scale</span>
+          </div>
+          <div class="row">
+            <input id="sens" type="range" min="0" max="1000" step="1" />
+            <button id="autoRange" class="btn small" title="Fit full scale to the current maximum displacement">Auto</button>
+          </div>
+          <div id="axisBox" class="row">
+            <span class="label-inline">Axis</span>
+            <div id="axisSeg" class="seg small"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h3>Overlays</h3>
+        <label class="check"><input type="checkbox" id="ovWire" /> Wireframe <kbd>W</kbd></label>
+        <label class="check"><input type="checkbox" id="ovGhost" /> Neutral ghost <kbd>G</kbd></label>
+        <label class="check"><input type="checkbox" id="ovAxes" /> Axis guides &amp; grid <kbd>A</kbd></label>
+        <label class="check"><input type="checkbox" id="ovVectors" /> Displacement vectors <kbd>D</kbd></label>
+        <label class="check" id="xrayLabel"><input type="checkbox" id="ovXray" /> Translucent face (X-ray) <kbd>X</kbd></label>
+      </section>
+
+      <section class="card">
+        <h3>Camera</h3>
+        <div id="viewButtons" class="seg wrap"></div>
+        <div class="row gap">
+          <button id="fitBtn" class="btn small">Fit <kbd>F</kbd></button>
+          <label class="check inline"><input type="checkbox" id="autoRotate" /> Auto-rotate</label>
+        </div>
+      </section>
+
+      <section class="card">
+        <h3>Webcam tracking</h3>
+        <div class="row gap">
+          <button id="camToggle" class="btn primary">Start camera</button>
+          <button id="camCalib" class="btn small" disabled title="Hold a relaxed, neutral face looking at the camera">Calibrate neutral</button>
+        </div>
+        <div class="video-wrap" id="videoWrap" hidden>
+          <video id="video" playsinline muted></video>
+          <span id="camBadge" class="badge"></span>
+        </div>
+        <div id="camStatus" class="muted small-text">MediaPipe Face Landmarker · ARKit → Unified Expressions</div>
+        <label class="check"><input type="checkbox" id="camMirror" checked /> Mirror left / right</label>
+        <label class="check"><input type="checkbox" id="camHead" checked /> Head rotation</label>
+        <div class="row between"><label for="camSmooth">Smoothing</label><span id="camSmoothV" class="mono"></span></div>
+        <input id="camSmooth" type="range" min="0" max="0.95" step="0.01" value="0.5" />
+        <div class="row between"><label for="camGain">Gain</label><span id="camGainV" class="mono"></span></div>
+        <input id="camGain" type="range" min="0.5" max="3" step="0.05" value="1.2" />
+      </section>
+
+      <section class="card">
+        <h3>Export</h3>
+        <div class="stack">
+          <button id="expPose" class="btn">Pose → JSON</button>
+          <button id="expShot" class="btn">Screenshot (.png)</button>
+        </div>
+        <div class="section-label">Source models</div>
+        <div id="glbLinks" class="stack"></div>
+      </section>
+    </aside>
+
+    <!-- ============================== center: viewport -->
+    <section class="viewport" id="viewport">
+      <canvas id="canvas"></canvas>
+      <div id="hud" class="hud tl"></div>
+      <div id="legend" class="legend" hidden></div>
+      <div class="hud br hint">Drag rotate · Right-drag pan · Wheel zoom · <kbd>?</kbd> shortcuts</div>
+      <div id="loading" class="loading" hidden><div class="spinner"></div><span id="loadingText">Loading…</span></div>
+      <div id="dropHint" class="drop" hidden>Drop a .glb file to inspect it</div>
+      <div id="fatal" class="fatal" hidden></div>
+    </section>
+
+    <!-- ============================== right: blendshapes -->
+    <aside class="panel right" aria-label="Blendshapes">
+      <div class="tabs">
+        <span class="tab active">Blendshapes</span>
+      </div>
+
+      <div class="tab-body" id="tab-shapes">
+        <div class="toolbar">
+          <input id="search" type="search" placeholder="Search blendshapes…  ( / )" autocomplete="off" />
+          <button id="resetAll" class="btn small" title="Set all manual weights to 0 and clear solo">Reset all</button>
+        </div>
+        <div id="regionChips" class="chips"></div>
+        <div class="row between list-meta">
+          <span id="listMeta"></span>
+          <label class="check inline"><input type="checkbox" id="activeOnly" /> Active only</label>
+        </div>
+        <div id="morphList" class="morph-list"></div>
+        <div id="infoCard" class="info-card"></div>
+      </div>
+    </aside>
+  </main>
+
+  <dialog id="helpDialog">
+    <h3>Keyboard shortcuts</h3>
+    <table class="keys">
+      <tr><td><kbd>1</kbd>–<kbd>4</kbd></td><td>Front · 3/4 · Side · Mouth view</td></tr>
+      <tr><td><kbd>F</kbd></td><td>Fit model</td></tr>
+      <tr><td><kbd>C</kbd> <kbd>H</kbd> <kbd>V</kbd> <kbd>M</kbd> <kbd>N</kbd></td><td>Clay · Heatmap · Direction · Matcap · Normals</td></tr>
+      <tr><td><kbd>W</kbd> <kbd>G</kbd> <kbd>A</kbd> <kbd>D</kbd> <kbd>X</kbd></td><td>Wireframe · Ghost · Axes · Vectors · X-ray</td></tr>
+      <tr><td><kbd>↑</kbd> <kbd>↓</kbd></td><td>Previous / next blendshape</td></tr>
+      <tr><td><kbd>S</kbd></td><td>Solo selected blendshape</td></tr>
+      <tr><td><kbd>0</kbd></td><td>Reset all weights</td></tr>
+      <tr><td><kbd>/</kbd></td><td>Search</td></tr>
+      <tr><td><kbd>T</kbd></td><td>Toggle face / tongue</td></tr>
+    </table>
+    <p class="muted">Double-click a slider to reset it to 0.</p>
+    <form method="dialog"><button class="btn">Close</button></form>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

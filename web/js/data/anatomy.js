@@ -1,4 +1,4 @@
-// Anatomical reference for Unified Expressions (VRCFT) shapes, plus the Claire tongue source shapes.
+// Anatomical reference for Unified Expressions (VRCFT) shapes.
 // Descriptions follow https://docs.vrcft.io/docs/tutorial-avatars/tutorial-avatars-extras/unified-blendshapes
 // (one obvious typo is fixed: MouthLowerDown pulls the lip *down*). Muscles / FACS codes / sculpt tips
 // are general facial-anatomy guidance added for this inspector.
@@ -377,7 +377,7 @@ const E = {
     desc: 'Sides of the tongue funnel, creating a "hotdog" shape.',
     muscles: ['Transverse intrinsic', 'Superior longitudinal (lateral fibres)'],
     au: '—',
-    tip: 'Curl both lateral edges upward toward the midline into a tube; the center line drops slightly. The Claire source set has no edge-curl shape, so the default mapping only approximates it with tongueNarrow — sculpt a dedicated shape for a true roll.',
+    tip: 'Curl both lateral edges upward toward the midline into a tube; the center line drops slightly.',
   },
   TongueBendDown: {
     region: 'tongue',
@@ -422,23 +422,6 @@ const E = {
     tip: 'Mirror of TongueTwistRight.',
   },
 
-  // ---------------------------------------------------------------- Claire tongue source shapes (exact names)
-  tongueDown: { region: 'tongue', source: true, desc: 'Lowers the tongue body toward the floor of the mouth and thins it slightly.', muscles: ['Hyoglossus', 'Inferior longitudinal'], au: '—', tip: 'Used by TongueDown and TongueFlat in the default mapping.' },
-  tongueIn: { region: 'tongue', source: true, desc: 'Retracts the tongue back toward the pharynx.', muscles: ['Styloglossus', 'Hyoglossus'], au: '—', tip: 'Not used by the default mapping; useful as a negative counterpart of TongueOut.' },
-  tongueLeft: { region: 'tongue', source: true, desc: "Swings the whole tongue toward the character's left (+X).", muscles: ['Genioglossus & styloglossus (one side)'], au: '—', tip: 'Noticeably stronger than tongueRight in this asset, so the default mapping uses a lower weight.' },
-  tongueRight: { region: 'tongue', source: true, desc: "Swings the whole tongue toward the character's right (−X).", muscles: ['Genioglossus & styloglossus (one side)'], au: '—', tip: 'Paired with tongueTipRight for TongueRight.' },
-  tongueNarrow: { region: 'tongue', source: true, desc: 'Narrows the tongue and thickens it slightly.', muscles: ['Transverse intrinsic'], au: '—', tip: 'Base for TongueSquish and the approximation of TongueRoll.' },
-  tongueWide: { region: 'tongue', source: true, desc: 'Widens the tongue and flattens it slightly.', muscles: ['Vertical intrinsic'], au: '—', tip: 'Base for TongueFlat.' },
-  tongueRollUp: { region: 'tongue', source: true, desc: 'Curls the tip up and back, raising the front of the tongue.', muscles: ['Superior longitudinal'], au: '—', tip: 'Closest match for TongueCurlUp.' },
-  tongueRollDown: { region: 'tongue', source: true, desc: 'Bunches the tongue back: the middle arches up while the tip retracts.', muscles: ['Inferior longitudinal', 'Genioglossus'], au: '—', tip: 'Closest match for TongueBendDown.' },
-  tongueRollLeft: { region: 'tongue', source: true, desc: 'Twists the tongue around its long axis and thickens it (one direction).', muscles: ['Asymmetric intrinsics'], au: '—', tip: 'Used for TongueTwistLeft. Do not mix it with tongueRollRight: averaging two opposite rotations collapses the tip into a thin spike.' },
-  tongueRollRight: { region: 'tongue', source: true, desc: 'Twists the tongue around its long axis and thickens it (other direction).', muscles: ['Asymmetric intrinsics'], au: '—', tip: 'Used for TongueTwistRight. Do not mix it with tongueRollLeft (the tip collapses).' },
-  tongueStretch: { region: 'tongue', source: true, desc: 'Extends the tongue forward out of the mouth (~3 cm at the tip).', muscles: ['Genioglossus (posterior fibres)'], au: 'AU19 (tongue show)', tip: 'Drives TongueOut.' },
-  tongueTipDown: { region: 'tongue', source: true, desc: 'Bends only the tip downward.', muscles: ['Inferior longitudinal'], au: '—', tip: 'Main component of TongueDown.' },
-  tongueTipUp: { region: 'tongue', source: true, desc: 'Bends only the tip upward.', muscles: ['Superior longitudinal'], au: '—', tip: 'Main component of TongueUp.' },
-  tongueTipLeft: { region: 'tongue', source: true, desc: "Bends only the tip toward the character's left.", muscles: ['Longitudinal intrinsics (one side)'], au: '—', tip: 'Secondary component of TongueLeft.' },
-  tongueTipRight: { region: 'tongue', source: true, desc: "Bends only the tip toward the character's right.", muscles: ['Longitudinal intrinsics (one side)'], au: '—', tip: 'Secondary component of TongueRight.' },
-  tongueUp: { region: 'tongue', source: true, desc: 'Raises the whole tongue body toward the palate.', muscles: ['Styloglossus', 'Palatoglossus'], au: '—', tip: 'Secondary component of TongueUp.' },
 };
 
 const SIDE_RE = /^(.*?)(Left|Right|_L|_R|\.L|\.R|_l|_r)$/;
@@ -486,7 +469,6 @@ export function anatomyOf(name) {
     known: true,
     region,
     side,
-    source: !!entry.source,
     desc: fill(entry.desc, side),
     muscles: entry.muscles ?? [],
     au: entry.au ?? '—',
