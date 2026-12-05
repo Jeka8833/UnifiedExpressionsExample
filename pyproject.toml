@@ -12,6 +12,7 @@ license = { text = "MIT" }
 dependencies = [
     "numpy>=2",
     "scipy",
+    "mpmath",
     "pygltflib",
     "huggingface-hub",
     "httpx",
@@ -38,6 +39,7 @@ where = ["src"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["src"]
 
 [tool.ruff]
 line-length = 100

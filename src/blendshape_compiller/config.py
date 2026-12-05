@@ -34,6 +34,24 @@ DEFAULT_MAX_FACES = 6560
 DEFAULT_FACE_NEUTRAL = "generic_neutral_mesh.obj"
 DEFAULT_TONGUE_NEUTRAL = "neutral.obj"
 
+# Relative path that marks the repository root (src layout).
+_PACKAGE_MARKER = Path("src") / "blendshape_compiller"
+
+
+def find_project_root(start: Path | None = None) -> Path:
+    """Locate the repository root so data/ and output/ never land inside src/.
+
+    Searches upward from ``start`` (default: the current directory), then from
+    this file's location (editable install), for a directory containing
+    ``src/blendshape_compiller``. Falls back to the current directory.
+    """
+    for base in (start or Path.cwd(), Path(__file__)):
+        base = base.resolve()
+        for candidate in (base, *base.parents):
+            if (candidate / _PACKAGE_MARKER).is_dir():
+                return candidate
+    return Path.cwd().resolve()
+
 
 @dataclass(frozen=True)
 class ProjectPaths:
@@ -50,7 +68,7 @@ class ProjectPaths:
         data_dir: Path | None = None,
         output_dir: Path | None = None,
     ) -> ProjectPaths:
-        base = (root or Path.cwd()).resolve()
+        base = (root or find_project_root()).resolve()
         return cls(
             root=base,
             data_dir=(data_dir or (base / "data" / "raw")).resolve(),
@@ -100,6 +118,10 @@ class ProjectPaths:
     @property
     def tongue_glb(self) -> Path:
         return self.blender_dir / "tongue.glb"
+
+    @property
+    def svd_dir(self) -> Path:
+        return self.output_dir / "svd"
 
     @property
     def blender_import_script(self) -> Path:

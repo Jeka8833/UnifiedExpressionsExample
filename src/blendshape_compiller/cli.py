@@ -1,5 +1,6 @@
 """Clean Typer CLI (`facekit`)."""
 
+import logging
 from pathlib import Path
 from typing import Optional
 
@@ -19,6 +20,9 @@ from blendshape_compiller.face.decompose import run as run_decompose
 from blendshape_compiller.face.verify import VerifyConfig
 from blendshape_compiller.face.verify import run as run_verify
 from blendshape_compiller.fetch import fetch_all
+from blendshape_compiller.svd.convert import SvdConfig, SvdConversionError
+from blendshape_compiller.svd.convert import run as run_svd
+from blendshape_compiller.svd.decompose import DEFAULT_DIGITS, DEFAULT_RCOND, SvdBackend
 from blendshape_compiller.tongue.extract import TongueExtractConfig
 from blendshape_compiller.tongue.extract import run as run_tongue_extract
 
@@ -53,6 +57,7 @@ def run(
     skip_tongue: bool = False,
     skip_glb: bool = False,
     skip_blend: bool = False,
+    skip_svd: bool = False,
     no_git: bool = False,
     force_fetch: bool = False,
     face_scale: float = 1.0,
@@ -62,7 +67,7 @@ def run(
     data_dir: Optional[Path] = None,
     output_dir: Optional[Path] = None,
 ) -> None:
-    """Run the entire pipeline end-to-end (fetch -> process -> verify -> GLB)."""
+    """Run the entire pipeline end-to-end (fetch -> process -> verify -> GLB -> SVD)."""
     paths = _paths(data_dir, output_dir)
 
     if not skip_fetch:
@@ -105,6 +110,54 @@ def run(
                     scale=tongue_scale,
                 )
             )
+
+    if not skip_svd:
+        _run_svd(SvdConfig(paths.blender_dir, paths.svd_dir))
+
+
+def _run_svd(cfg: SvdConfig) -> None:
+    try:
+        run_svd(cfg)
+    except SvdConversionError as exc:
+        typer.echo(str(exc), err=True)
+        raise typer.Exit(1) from None
+
+
+@app.command()
+def svd(
+    input_dir: Optional[Path] = typer.Option(None, help="Directory with .glb files [output/blender]"),
+    output_dir: Optional[Path] = typer.Option(None, help="Directory for .npz results [output/svd]"),
+    rcond: float = typer.Option(
+        DEFAULT_RCOND, min=0.0, help="Drop singular values below rcond * S[0]"
+    ),
+    pinv: bool = typer.Option(False, help="Also store pinv = V diag(1/S) U^T (K x N)"),
+    save_matrix: bool = typer.Option(False, help="Also store the input matrix A (N x K)"),
+    compress: bool = typer.Option(False, help="Write compressed .npz files"),
+    mesh: Optional[str] = typer.Option(
+        None, help="Mesh index or name, if a file has several meshes with morph targets"
+    ),
+    backend: SvdBackend = typer.Option(
+        SvdBackend.SCIPY, help="scipy: float64 LAPACK (fast); mpmath: high precision (slow)"
+    ),
+    digits: int = typer.Option(
+        DEFAULT_DIGITS, min=1, help="Significant decimal digits for --backend mpmath"
+    ),
+) -> None:
+    """Convert every .glb morph-target set into SVD matrices (U, S, Vt, names, rank) as .npz."""
+    paths = _paths(None, None)
+    _run_svd(
+        SvdConfig(
+            input_dir or paths.blender_dir,
+            output_dir or paths.svd_dir,
+            rcond=rcond,
+            pinv=pinv,
+            save_matrix=save_matrix,
+            compress=compress,
+            mesh=int(mesh) if mesh is not None and mesh.isdigit() else mesh,
+            backend=backend,
+            digits=digits,
+        )
+    )
 
 
 @face_app.command("decompose")
@@ -164,4 +217,5 @@ def tongue_extract(
 
 
 def main() -> None:
+    logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
     app()
