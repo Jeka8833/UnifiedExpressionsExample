@@ -57,10 +57,11 @@ files in dev without copying them, adds the content hash to the GLB URLs, and fa
 
 ## SEO and `SITE_URL`
 
-`SITE_URL` is the absolute public URL of the site, without a trailing slash, e.g.
-`https://unified-expressions.pages.dev`. It is the only place the domain is configured. Set it in
-`web/.env.local` (see `.env.example`) or as a Cloudflare **build** variable. Without it the build still
-works, but `canonical`, `og:url`, `og:image`, `twitter:image` and `sitemap.xml` are left out.
+`SITE_URL` is the absolute public URL of the site, without a trailing slash. It is the only place
+the domain is configured: `web/.env` (committed) sets `SITE_URL=https://ue-example.jeka8833.pp.ua`.
+A `SITE_URL` from the environment (e.g. a Cloudflare build variable) or from `web/.env.local`
+overrides it. Without any value the build still works, but `canonical`, `og:url`, `og:image`,
+`twitter:image` and `sitemap.xml` are left out.
 
 `public/og-image.png` (1200×630) is a screenshot of the inspector. To refresh it, run `npm run build`
 and `npm run preview`, then:
@@ -84,11 +85,13 @@ Workers & Pages → Create → Import a repository, then in the Worker's Setting
 | Root directory         | `web`                                    |
 | Build command          | `npm run build`                          |
 | Deploy command         | `npx wrangler deploy`                    |
-| Build variables        | `SITE_URL` = your public URL, e.g. `https://unified-expressions-example.<account>.workers.dev` or your custom domain |
+| Build variables        | none needed; `SITE_URL` comes from `web/.env` (a build variable overrides it) |
 
-- The Worker's name in the dashboard must match `name` in `wrangler.toml`
-  (`unified-expressions-example`); change one of them so they agree.
-- `SITE_URL` is read by Vite at **build** time, so it goes under *Build → Variables and secrets*,
+- The Worker's name in the dashboard must match `name` in `wrangler.toml` (`unifiedexpressionsexample`).
+- Live site: https://ue-example.jeka8833.pp.ua (custom domain set in the dashboard). The `*.workers.dev`
+  URL and preview URLs stay enabled (`workers_dev`, `preview_urls` in `wrangler.toml`); their pages
+  carry a canonical link to the custom domain.
+- To override `SITE_URL`, set it under *Build → Variables and secrets* (Vite reads it at build time),
   not under the Worker's runtime variables.
 - Node.js 22 comes from `web/.node-version`. The whole repository is cloned, so
   `../output/blender/*.glb` is available during the build.
@@ -100,7 +103,7 @@ Workers & Pages → Create → Import a repository, then in the Worker's Setting
 npm run deploy        # = npm run build && wrangler deploy
 ```
 
-Set `SITE_URL` in `.env.local` first. Wrangler asks you to log in on the first run.
+Wrangler asks you to log in on the first run.
 `npx wrangler dev` serves `dist/` locally with the same runtime, `_headers` and 404 handling.
 
 ### Cloudflare Pages (alternative)

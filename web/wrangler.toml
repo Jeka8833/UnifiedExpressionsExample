@@ -1,8 +1,14 @@
 # Cloudflare Workers config: a static-assets-only Worker that serves web/dist/.
 # Used by `npx wrangler deploy` locally and by Workers Builds (Git integration).
 # `name` must match the Worker's name in the Cloudflare dashboard.
-name = "unified-expressions-example"
+name = "unifiedexpressionsexample"
 compatibility_date = "2026-11-01"
+
+# Public site: https://ue-example.jeka8833.pp.ua (custom domain, set in the dashboard).
+# Keep the *.workers.dev URL and per-version preview URLs; canonical tags point search engines
+# at the custom domain. Set these to false to serve the site only on the custom domain.
+workers_dev = true
+preview_urls = true
 
 [assets]
 directory = "./dist"
