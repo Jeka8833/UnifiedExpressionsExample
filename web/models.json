@@ -1,11 +1,11 @@
 {
-  "$schema_note": "List of models shown by the inspector. 'file' is resolved relative to this JSON file. kind: face | tongue | generic. Optional: mouthTarget [x,y,z] (model space) overrides the 'Mouth' camera anchor; description; units. Optional: hidden (true = only listed under 'Other variants', not preloaded) and warning (shown while the model is open).",
+  "$schema_note": "List of models shown by the inspector. 'file' is resolved relative to this JSON file (models/<name>.glb = output/blender/<name>.glb; the build appends ?v=<content hash>). kind: face | tongue | generic. Optional: mouthTarget [x,y,z] (model space) overrides the 'Mouth' camera anchor; description; units. Optional: hidden (true = only listed under 'Other variants', not preloaded) and warning (shown while the model is open).",
   "models": [
     {
       "id": "face",
       "name": "Face",
       "kind": "face",
-      "file": "../output/blender/face_decomposed.glb",
+      "file": "models/face_decomposed.glb",
       "units": "cm",
       "description": "ICT FaceKit decomposed into Unified Expressions base shapes (65 morph targets)."
     },
@@ -13,7 +13,7 @@
       "id": "tongue",
       "name": "Tongue",
       "kind": "tongue",
-      "file": "../output/blender/tongue_vrcft.glb",
+      "file": "models/tongue_vrcft.glb",
       "units": "cm",
       "description": "Claire tongue with the 12 VRCFT / Unified Expressions tongue shapes."
     },
@@ -21,7 +21,7 @@
       "id": "tongue-nvidia",
       "name": "Tongue · NVIDIA source",
       "kind": "tongue",
-      "file": "../output/blender/tongue.glb",
+      "file": "models/tongue.glb",
       "units": "cm",
       "hidden": true,
       "badge": "Not Unified Expressions",
@@ -32,7 +32,7 @@
       "id": "tongue-vrcft-nvidia",
       "name": "Tongue · VRCFT + NVIDIA source",
       "kind": "tongue",
-      "file": "../output/blender/tongue_vrcft_nvidia.glb",
+      "file": "models/tongue_vrcft_nvidia.glb",
       "units": "cm",
       "hidden": true,
       "badge": "Extra non-standard shapes",

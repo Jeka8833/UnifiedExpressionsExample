@@ -55,7 +55,8 @@ Object.assign(viewer.settings, saved.viewer ?? {});
 async function main() {
   buildStaticControls();
   let cfg;
-  const cfgUrl = new URL('models.json', location.href);
+  // Relative to the deploy base (not the current path), so it also works from /index.html etc.
+  const cfgUrl = new URL(`${import.meta.env.BASE_URL}models.json`, location.href);
   try {
     if (location.protocol === 'file:') throw new Error('file-protocol');
     cfg = await fetch(cfgUrl).then(okJson);
@@ -92,8 +93,8 @@ function showFatal(e) {
     el('h2', { text: fileProto ? 'Please open the inspector through a local web server' : 'Could not start the inspector' }),
     fileProto
       ? el('p', {}, [
-          'Browsers block loading GLB/JSON files from ', el('code', { text: 'file://' }), '. From the repository root run ',
-          el('code', { text: 'python -m http.server 8000' }), ' and open ', el('code', { text: 'http://localhost:8000/web/' }), '.',
+          'Browsers block loading GLB/JSON files from ', el('code', { text: 'file://' }), '. In the ', el('code', { text: 'web/' }),
+          ' folder run ', el('code', { text: 'npm install' }), ' and ', el('code', { text: 'npm run dev' }), ', then open the printed URL.',
         ])
       : el('p', { text: String(e?.message ?? e) }),
   );
@@ -164,7 +165,7 @@ function buildGlbLinks() {
     ...state.entries
       .filter((e) => e.url && !e.hidden)
       .map((e) => {
-        const file = decodeURIComponent(e.url.split('/').pop());
+        const file = decodeURIComponent(new URL(e.url).pathname.split('/').pop()); // drop ?v=<hash>
         return el('a', { class: 'btn', href: e.url, download: file, title: e.url }, [`⬇ ${e.name} — ${file}`]);
       }),
   );

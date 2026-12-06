@@ -28,7 +28,7 @@ export function poseJSON(rig) {
   const out = {
     format: 'blendshape-pose',
     version: 1,
-    model: { id: rig.id, name: rig.entry.name, file: rig.entry.file ?? null, kind: rig.kind },
+    model: { id: rig.id, name: rig.entry.name, file: rig.entry.file?.split('?')[0] ?? null, kind: rig.kind },
     exportedAt: new Date().toISOString(),
     solo: rig.solo >= 0 ? rig.names[rig.solo] : null,
     weights,

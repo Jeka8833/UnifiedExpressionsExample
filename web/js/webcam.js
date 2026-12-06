@@ -1,12 +1,13 @@
-// Webcam face tracking with MediaPipe Face Landmarker (loaded lazily from CDN).
+// Webcam face tracking with MediaPipe Face Landmarker (loaded lazily on first use).
 // ARKit blendshape scores -> Unified Expressions weights, with L/R mirroring, baseline
 // calibration, gain and exponential smoothing; head rotation relative to a calibrated neutral.
 
 import * as THREE from 'three';
 import { ARKIT_TO_UE, swapLeftRight } from './data/arkit.js';
 
-const MP_VERSION = '0.10.14';
-const MP_BASE = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MP_VERSION}`;
+// MediaPipe JS comes from the npm package (lazy chunk); its WASM runtime is copied next to the
+// site by tools/vite-plugin-site.js (mediapipe/<version>/wasm). The face model stays on Google's CDN.
+const MP_WASM_URL = new URL(`${import.meta.env.BASE_URL}${import.meta.env.MEDIAPIPE_WASM_PATH}`, location.href).href;
 const MODEL_URL =
   'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task';
 
@@ -38,8 +39,8 @@ export class FaceTracker extends EventTarget {
   async _ensureLandmarker() {
     if (this.landmarker) return;
     this._status('Loading MediaPipe…');
-    const vision = await import(/* @vite-ignore */ `${MP_BASE}/vision_bundle.mjs`);
-    const fileset = await vision.FilesetResolver.forVisionTasks(`${MP_BASE}/wasm`);
+    const vision = await import('@mediapipe/tasks-vision');
+    const fileset = await vision.FilesetResolver.forVisionTasks(MP_WASM_URL);
     const make = (delegate) =>
       vision.FaceLandmarker.createFromOptions(fileset, {
         baseOptions: { modelAssetPath: MODEL_URL, delegate },

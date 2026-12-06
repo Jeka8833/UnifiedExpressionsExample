@@ -3,19 +3,26 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Unified Expressions Example</title>
+  <title>Unified Expressions Example · 3D blendshape inspector for VRCFaceTracking</title>
+  <meta name="description" content="3D inspector for Unified Expressions (VRCFaceTracking) blendshapes: 65 face morph targets, 12 tongue shapes, ARKit mappings and live webcam tracking." />
   <meta name="color-scheme" content="dark" />
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='2' y='2' width='20' height='20' rx='7' fill='%237aa2ff'/%3E%3Ccircle cx='8.5' cy='10' r='1.7' fill='%2310131a'/%3E%3Ccircle cx='15.5' cy='10' r='1.7' fill='%2310131a'/%3E%3Cpath d='M7.5 14.5q4.5 4 9 0' stroke='%2310131a' stroke-width='1.8' fill='none' stroke-linecap='round'/%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="css/style.css" />
-  <script type="importmap">
-    {
-      "imports": {
-        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
-        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
-      }
-    }
-  </script>
-  <script type="module" src="js/app.js"></script>
+  <meta name="theme-color" content="#0b0d12" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+
+  <!-- Open Graph / Twitter. URL-dependent tags (canonical, og:url, og:image) and the JSON-LD
+       block are injected at build time from SITE_URL by tools/vite-plugin-site.js. -->
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Unified Expressions Example" />
+  <meta property="og:locale" content="en_US" />
+  <meta property="og:title" content="Unified Expressions Example · 3D blendshape inspector" />
+  <meta property="og:description" content="Inspect all 65 Unified Expressions face blendshapes and 12 tongue shapes used by VRCFaceTracking in 3D, with ARKit mappings and live webcam tracking." />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Unified Expressions Example · 3D blendshape inspector" />
+  <meta name="twitter:description" content="Inspect all 65 Unified Expressions face blendshapes and 12 tongue shapes used by VRCFaceTracking in 3D, with ARKit mappings and live webcam tracking." />
+
+  <link rel="stylesheet" href="/css/style.css" />
+  <script type="module" src="/js/app.js"></script>
 </head>
 <body>
   <header class="topbar">
@@ -26,7 +33,7 @@
         <circle cx="15.5" cy="10" r="1.7" fill="#10131a" />
         <path d="M7.5 14.5q4.5 4 9 0" stroke="#10131a" stroke-width="1.8" fill="none" stroke-linecap="round" />
       </svg>
-      <span>Unified Expressions Example</span>
+      <h1 class="brand-name"><span>Unified Expressions Example</span></h1>
     </div>
     <nav id="modelTabs" class="seg models" aria-label="Models"></nav>
     <div class="menu" id="variantMenu" hidden>
@@ -40,6 +47,7 @@
       <div class="menu" id="infoMenu">
         <button class="btn" aria-haspopup="menu" aria-expanded="false">Info ▾</button>
         <div class="menu-list" role="menu" hidden>
+          <button role="menuitem" data-dialog="aboutDialog">About this project</button>
           <button role="menuitem" data-dialog="helpDialog">Controls &amp; shortcuts</button>
           <button role="menuitem" data-dialog="licenseDialog">Licenses &amp; credits</button>
         </div>
@@ -126,6 +134,15 @@
       <div class="hud br hint"><span class="hint-mouse">Drag rotate · Right-drag pan · Wheel zoom · <kbd>?</kbd> shortcuts</span><span class="hint-touch">Drag rotate · Two fingers pan &amp; zoom</span></div>
       <div id="loading" class="loading" hidden><div class="spinner"></div><span id="loadingText">Loading…</span></div>
       <div id="fatal" class="fatal" hidden></div>
+      <noscript>
+        <div class="fatal">
+          <h2>This inspector needs JavaScript and WebGL</h2>
+          <p>Unified Expressions Example is an interactive 3D viewer for the 65 face blendshapes and 12 tongue shapes
+            of the VRCFaceTracking Unified Expressions standard. Enable JavaScript to explore the models, or get the
+            GLB files and the source code on
+            <a href="https://github.com/Jeka8833/unified_expressions_example">GitHub</a>.</p>
+        </div>
+      </noscript>
     </section>
 
     <!-- ============================== right: blendshapes -->
@@ -149,6 +166,44 @@
       </div>
     </aside>
   </main>
+
+  <dialog id="aboutDialog" aria-labelledby="aboutTitle">
+    <!-- Static description of the project: readable by search engines without running JavaScript. -->
+    <h2 id="aboutTitle" class="dialog-title">About Unified Expressions Example</h2>
+    <p>
+      <b>Unified Expressions Example</b> is an interactive 3D inspector for the
+      <a href="https://docs.vrcft.io/docs/tutorial-avatars/tutorial-avatars-extras/unified-blendshapes" target="_blank" rel="noopener">Unified Expressions</a>
+      blendshape standard of <b>VRCFaceTracking (VRCFT)</b>. It shows reference face and tongue meshes with every
+      standard shape as a glTF morph target, so avatar creators can see exactly how each blendshape is supposed to move.
+    </p>
+    <h3>Models</h3>
+    <ul>
+      <li><b>Face</b>: the ICT FaceKit head decomposed into the <b>65 Unified Expressions base shapes</b>
+        (brows, eyes, cheeks, nose, lips, mouth and jaw), each split into left and right sides where the standard does.</li>
+      <li><b>Tongue</b>: the NVIDIA Audio2Face-3D Claire tongue with the <b>12 VRCFT / Unified Expressions tongue shapes</b>
+        (TongueOut, TongueUp, TongueDown, TongueLeft, TongueRight, TongueRoll, TongueBendDown, TongueCurlUp, TongueSquish, TongueFlat, TongueTwistLeft, TongueTwistRight).</li>
+      <li>Reference variants with the raw NVIDIA tongue shapes, marked as not following the standard.</li>
+    </ul>
+    <h3>ARKit correspondence</h3>
+    <p>
+      Every Unified Expressions shape lists its <b>ARKit</b> source. One-to-one shapes map directly
+      (for example <code>eyeBlinkLeft</code> → <code>EyeClosedLeft</code>, <code>jawOpen</code> → <code>JawOpen</code>,
+      <code>mouthSmileLeft</code> → <code>MouthCornerPullLeft</code>), while combined ARKit shapes are split into finer
+      Unified Expressions shapes: <code>browDownLeft</code> → <code>BrowPinchLeft</code> + <code>BrowLowererLeft</code>,
+      <code>mouthFunnel</code> and <code>mouthPucker</code> → four lip quadrants, <code>cheekPuff</code> → left and right.
+      The same table drives the webcam mode, where MediaPipe Face Landmarker scores the 52 ARKit blendshapes from your
+      camera and the inspector converts them to Unified Expressions in real time.
+    </p>
+    <h3>What you can inspect</h3>
+    <ul>
+      <li>Per-shape sliders with search, region filters, solo and the VRCFT description, muscles and FACS action unit of each shape.</li>
+      <li>Shading modes: clay, displacement heatmap, displacement direction, matcap and normals; wireframe, neutral ghost and displacement vectors.</li>
+      <li>Export of the current pose as JSON, PNG screenshots and the source GLB files.</li>
+    </ul>
+    <p class="muted">Source code, the Python pipeline that builds the models, and licenses:
+      <a href="https://github.com/Jeka8833/unified_expressions_example" target="_blank" rel="noopener">github.com/Jeka8833/unified_expressions_example</a>.</p>
+    <form method="dialog"><button class="btn">Close</button></form>
+  </dialog>
 
   <dialog id="helpDialog">
     <h3>Controls</h3>

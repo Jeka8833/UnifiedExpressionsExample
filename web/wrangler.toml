@@ -1,0 +1,5 @@
+# Cloudflare Pages project config, used by `npx wrangler pages deploy` and by Git builds.
+# Change `name` to your Pages project name.
+name = "unified-expressions-example"
+pages_build_output_dir = "./dist"
+compatibility_date = "2026-11-01"
