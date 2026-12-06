@@ -6,7 +6,7 @@ from typing import Optional
 
 import typer
 
-from blendshape_compiller.blender.export_glb import GlbExportConfig
+from blendshape_compiller.blender.export_glb import GlbExportConfig, GlbPrecision
 from blendshape_compiller.blender.export_glb import run as run_export_glb
 from blendshape_compiller.config import (
     DEFAULT_FACE_NEUTRAL,
@@ -33,8 +33,43 @@ app.add_typer(face_app, name="face")
 app.add_typer(tongue_app, name="tongue")
 
 
+PRECISION_HELP = (
+    "Float precision of GLB buffers. f32: standard glTF (web inspector, Blender). "
+    "f64: lossless non-standard GL_DOUBLE (5130), readable only by the SVD step."
+)
+
+
 def _paths(data_dir: Optional[Path], output_dir: Optional[Path]) -> ProjectPaths:
     return ProjectPaths.from_root(data_dir=data_dir, output_dir=output_dir)
+
+
+def _export_face_glb(paths: ProjectPaths, scale: float, precision: GlbPrecision) -> None:
+    run_export_glb(
+        GlbExportConfig(
+            paths.face_decomposed_dir,
+            paths.face_decomposed_glb,
+            DEFAULT_FACE_NEUTRAL,
+            "ICT_FaceKit_Decomposed",
+            scale=scale,
+            precision=precision,
+        )
+    )
+
+
+def _export_tongue_glb(paths: ProjectPaths, scale: float, precision: GlbPrecision) -> None:
+    run_export_glb(
+        GlbExportConfig(
+            paths.tongue_obj_dir,
+            paths.tongue_glb,
+            DEFAULT_TONGUE_NEUTRAL,
+            "Claire_Tongue",
+            "ClaireTongueMaterial",
+            (0.78, 0.34, 0.38, 1.0),
+            0.35,
+            scale=scale,
+            precision=precision,
+        )
+    )
 
 
 @app.command()
@@ -62,6 +97,7 @@ def run(
     force_fetch: bool = False,
     face_scale: float = 1.0,
     tongue_scale: float = 1.0,
+    precision: GlbPrecision = typer.Option(GlbPrecision.F32, help=PRECISION_HELP),
     animate_shapekeys: bool = False,
     blender_bin: Optional[Path] = None,
     data_dir: Optional[Path] = None,
@@ -81,15 +117,7 @@ def run(
         run_decompose(DecomposeConfig(paths.ict_facexmodel_dir, paths.face_decomposed_dir))
         run_verify(VerifyConfig(paths.ict_facexmodel_dir, paths.face_decomposed_dir))
         if not skip_glb:
-            run_export_glb(
-                GlbExportConfig(
-                    paths.face_decomposed_dir,
-                    paths.face_decomposed_glb,
-                    DEFAULT_FACE_NEUTRAL,
-                    "ICT_FaceKit_Decomposed",
-                    scale=face_scale,
-                )
-            )
+            _export_face_glb(paths, face_scale, precision)
 
     if not skip_tongue:
         run_tongue_extract(
@@ -98,21 +126,27 @@ def run(
             )
         )
         if not skip_glb:
-            run_export_glb(
-                GlbExportConfig(
-                    paths.tongue_obj_dir,
-                    paths.tongue_glb,
-                    DEFAULT_TONGUE_NEUTRAL,
-                    "Claire_Tongue",
-                    "ClaireTongueMaterial",
-                    (0.78, 0.34, 0.38, 1.0),
-                    0.35,
-                    scale=tongue_scale,
-                )
-            )
+            _export_tongue_glb(paths, tongue_scale, precision)
 
     if not skip_svd:
         _run_svd(SvdConfig(paths.blender_dir, paths.svd_dir))
+
+
+@app.command()
+def glb(
+    precision: GlbPrecision = typer.Option(GlbPrecision.F32, help=PRECISION_HELP),
+    skip_face: bool = False,
+    skip_tongue: bool = False,
+    face_scale: float = 1.0,
+    tongue_scale: float = 1.0,
+    output_dir: Optional[Path] = None,
+) -> None:
+    """Re-export already processed face/tongue OBJs to GLB (no fetch, no SVD)."""
+    paths = _paths(None, output_dir)
+    if not skip_face:
+        _export_face_glb(paths, face_scale, precision)
+    if not skip_tongue:
+        _export_tongue_glb(paths, tongue_scale, precision)
 
 
 def _run_svd(cfg: SvdConfig) -> None:

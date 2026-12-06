@@ -35,7 +35,11 @@ COMPONENT_DTYPES: dict[int, np.dtype] = {
     5123: np.dtype("<u2"),  # UNSIGNED_SHORT
     5125: np.dtype("<u4"),  # UNSIGNED_INT
     5126: np.dtype("<f4"),  # FLOAT
+    # Non-standard GL_DOUBLE, written by `export_glb --precision f64`.
+    5130: np.dtype("<f8"),  # DOUBLE
 }
+
+FLOAT_COMPONENT_TYPES = frozenset({5126, 5130})
 
 # accessor.type -> number of components.
 # Matrix types are omitted: they need per-column alignment padding and never
@@ -186,7 +190,7 @@ class GltfDocument:
 
 def _to_float64(raw: np.ndarray, component_type: int, normalized: bool) -> np.ndarray:
     out = raw.astype(np.float64)
-    if normalized and component_type != 5126:
+    if normalized and component_type not in FLOAT_COMPONENT_TYPES:
         info = np.iinfo(raw.dtype)
         out /= info.max
         if info.min < 0:  # signed: max(c / MAX, -1.0)

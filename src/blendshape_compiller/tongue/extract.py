@@ -114,8 +114,9 @@ def extract_mesh_faces_from_ma(ma_path: Path, n_verts: int) -> tuple[str, list[l
 
 def _save_obj(path: Path, vertices: np.ndarray, faces: list[list[int]]) -> None:
     with path.open("w", encoding="utf-8") as f:
-        for x, y, z in vertices:
-            f.write(f"v {float(x):.6f} {float(y):.6f} {float(z):.6f}\n")
+        # repr() of a float64 is the shortest string that round-trips exactly.
+        for x, y, z in np.asarray(vertices, dtype=np.float64).tolist():
+            f.write(f"v {x!r} {y!r} {z!r}\n")
         for face in faces:
             f.write("f " + " ".join(str(v + 1) for v in face) + "\n")
 
@@ -128,7 +129,9 @@ def run(cfg: TongueExtractConfig) -> list[Path]:
     cfg.output_dir.mkdir(parents=True, exist_ok=True)
 
     with np.load(cfg.npz_path, allow_pickle=True) as data:
-        neutral = data["neutral"].astype(np.float32)
+        # Source arrays are float32; widening to float64 is exact, and all
+        # further math (neutral + delta, * scale) is done in float64.
+        neutral = data["neutral"].astype(np.float64)
         n_verts = len(neutral)
         pose_names = [
             p.decode("utf-8") if isinstance(p, (bytes, bytearray)) else str(p)
@@ -149,7 +152,7 @@ def run(cfg: TongueExtractConfig) -> list[Path]:
         for pose in pose_names:
             if pose == "neutral":
                 continue
-            delta = data[pose].astype(np.float32)
+            delta = data[pose].astype(np.float64)
             if delta.shape != neutral.shape:
                 raise ValueError(
                     f"Pose '{pose}' shape {delta.shape} != neutral {neutral.shape}"

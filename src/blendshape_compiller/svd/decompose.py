@@ -31,7 +31,7 @@ class SvdResult:
     Shapes: U ``(N, rank)``, S ``(rank,)``, Vt ``(rank, K)``; all float64.
     ``discarded`` is how many singular values were dropped by the threshold.
 
-    With the mpmath backend ``extended`` maps ``"U"``, ``"S"``, ``"Vt"`` (and
+    With the mpmath backend ``extended`` maps ``"U"``, ``"S"``, ``"Vt"``, ``"SVt"`` (and
     ``"pinv"`` if requested) to float64 expansions of shape ``(m, ...)``: the
     terms sum to the high-precision value and ``[0]`` equals the plain field.
     """
@@ -53,6 +53,15 @@ class SvdResult:
     def reconstruct(self) -> np.ndarray:
         """Return ``U · diag(S) · Vt`` (N × K)."""
         return (self.U * self.S) @ self.Vt
+
+    def svt(self) -> np.ndarray:
+        """Return ``diag(S) · Vt`` (rank × K): ``‖A·x − A·y‖ = ‖SVt·x − SVt·y‖``.
+
+        The mpmath backend multiplies at working precision and rounds once.
+        """
+        if "SVt" in self.extended:
+            return self.extended["SVt"][0]
+        return self.S[:, None] * self.Vt
 
     def pinv(self) -> np.ndarray:
         """Return the pseudo-inverse ``V · diag(1/S) · Uᵀ`` (K × N)."""
@@ -132,7 +141,7 @@ def _mpmath_svd(
             float(np.abs(res["S"][0, :k] - s_f64[:k]).max() / res["S"][0, 0]),
         )
     extended = {
-        key: np.ascontiguousarray(res[key]) for key in ("U", "S", "Vt", "pinv") if key in res
+        key: np.ascontiguousarray(res[key]) for key in ("U", "S", "Vt", "SVt", "pinv") if key in res
     }
     return SvdResult(
         U=extended["U"][0],
@@ -174,7 +183,7 @@ def save_npz(
 ) -> Path:
     """Write the decomposition to an ``.npz`` file.
 
-    Keys: ``U``, ``S``, ``Vt`` (float64), ``names`` (unicode string array —
+    Keys: ``U``, ``S``, ``Vt``, ``SVt`` = diag(S)·Vt (float64), ``names`` (unicode string array —
     loadable without ``allow_pickle``), ``rank`` (int64 scalar), ``rcond``
     (float64 scalar); optional ``pinv`` (K × N) and ``A`` (N × K). With the
     mpmath backend the float64 values are the high-precision results rounded.
@@ -187,6 +196,7 @@ def save_npz(
         "U": result.U,
         "S": result.S,
         "Vt": result.Vt,
+        "SVt": result.svt(),
         "names": np.array(list(names), dtype=np.str_),
         "rank": np.array(result.rank, dtype=np.int64),
         "rcond": np.array(result.rcond, dtype=np.float64),

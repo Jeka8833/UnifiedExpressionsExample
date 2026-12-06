@@ -169,6 +169,7 @@ def mp_svd(
 
     ``s_f64`` are float64 singular values used only to pick the working precision.
     Returns a dict with float64 expansions ``U`` (m,N,r), ``S`` (m,r), ``Vt`` (m,r,K),
+    ``SVt`` = diag(S)·Vt (m,r,K),
     optional ``pinv`` (m,K,N) and the float values ``s_all``, ``threshold``, ``dps``.
     """
     n, k = a.shape
@@ -206,16 +207,19 @@ def mp_svd(
 
     s_exp = np.zeros((m, r))
     vt_exp = np.zeros((m, r, k))
+    svt_exp = np.zeros((m, r, k))  # diag(S)·Vt, multiplied at working precision
     for j, (col, s) in enumerate(kept):
         s_exp[:, j] = _mpf_expand(s, m)
         for row in range(k):
             vt_exp[:, j, row] = _mpf_expand(vec[row, col], m)
+            svt_exp[:, j, row] = _mpf_expand(s * vec[row, col], m)
     out = {
         "s_all": np.array([float(s) for s in s_all]),
         "threshold": float(threshold),
         "dps": dps,
         "S": s_exp,
         "Vt": vt_exp,
+        "SVt": svt_exp,
     }
 
     bits = ctx.prec + 16

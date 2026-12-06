@@ -41,12 +41,15 @@ def test_matches_mpmath_svd_to_requested_digits(digits: int) -> None:
         s = _sum(res.extended["S"])
         u = _sum(res.extended["U"])
         vt = _sum(res.extended["Vt"])
+        svt = _sum(res.extended["SVt"])
         pinv = _sum(res.extended["pinv"])
         for j in range(5):
             assert abs(s[j] - s_ref[j]) <= tol * s_ref[0]
             sign = 1 if vt[j, 0] * v_ref[j, 0] > 0 else -1
             assert max(abs(sign * vt[j, c] - v_ref[j, c]) for c in range(5)) <= tol
             assert max(abs(sign * u[r, j] - u_ref[r, j]) for r in range(30)) <= tol
+            svt_ref = [s_ref[j] * v_ref[j, c] for c in range(5)]
+            assert max(abs(sign * svt[j, c] - svt_ref[c]) for c in range(5)) <= tol * s_ref[0]
         pinv_ref = mpmath.matrix(5, 30)  # V · diag(1/S) · Uᵀ
         for i in range(5):
             for c in range(30):
@@ -84,7 +87,7 @@ def test_save_npz_stores_only_float64_values(tmp_path) -> None:
     res = truncated_svd(_matrix(k=3), backend="mpmath", pinv=True, progress=False)
     path = save_npz(tmp_path / "x.npz", res, ["a", "b", "c"], include_pinv=True)
     with np.load(path, allow_pickle=False) as data:
-        assert set(data.files) == {"U", "S", "Vt", "names", "rank", "rcond", "pinv"}
+        assert set(data.files) == {"U", "S", "Vt", "SVt", "names", "rank", "rcond", "pinv"}
         np.testing.assert_array_equal(data["S"], res.S)
         np.testing.assert_array_equal(data["pinv"], res.pinv())
 
@@ -92,3 +95,14 @@ def test_save_npz_stores_only_float64_values(tmp_path) -> None:
 def test_invalid_digits() -> None:
     with pytest.raises(ValueError, match="digits"):
         truncated_svd(np.eye(2), backend="mpmath", digits=0)
+
+
+def test_svt_is_correctly_rounded_product() -> None:
+    a = _matrix(k=4)
+    res = truncated_svd(a, rcond=0.0, backend="mpmath", digits=20, progress=False)
+    with mpmath.workdps(60):
+        exact = _sum(res.extended["S"])[:, None] * _sum(res.extended["Vt"])
+    np.testing.assert_array_equal(res.svt(), np.vectorize(float)(exact))
+    f64 = truncated_svd(a, rcond=0.0)
+    np.testing.assert_allclose(res.svt().T @ res.svt(), a.T @ a, rtol=0, atol=1e-15)
+    np.testing.assert_allclose(np.abs(res.svt()), np.abs(f64.svt()), atol=1e-9)

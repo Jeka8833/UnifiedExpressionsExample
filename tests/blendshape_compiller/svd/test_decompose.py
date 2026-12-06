@@ -105,10 +105,14 @@ def test_save_npz_round_trip(tmp_path) -> None:
     path = save_npz(tmp_path / "out.svd.npz", result, ["a", "b", "c"], include_pinv=True)
     assert path.name == "out.svd.npz"
     with np.load(path, allow_pickle=False) as data:
-        assert set(data.files) == {"U", "S", "Vt", "names", "rank", "rcond", "pinv"}
+        assert set(data.files) == {"U", "S", "Vt", "SVt", "names", "rank", "rcond", "pinv"}
         assert data["names"].tolist() == ["a", "b", "c"]
         assert int(data["rank"]) == 3
         np.testing.assert_array_equal(data["pinv"], result.pinv())
+        np.testing.assert_array_equal(data["SVt"], result.S[:, None] * result.Vt)
+        # ‖A·x‖ == ‖SVt·x‖: the projection onto U drops nothing.
+        x = np.array([0.3, -1.2, 0.7])
+        assert np.isclose(np.linalg.norm(a @ x), np.linalg.norm(data["SVt"] @ x), rtol=1e-12)
 
 
 def test_save_npz_rejects_wrong_name_count(tmp_path) -> None:

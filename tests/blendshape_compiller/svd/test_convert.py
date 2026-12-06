@@ -50,7 +50,7 @@ def test_converts_every_glb_in_directory(tmp_path) -> None:
     for out, targets in zip(outputs, (face, tongue)):
         k = len(targets)
         with np.load(out, allow_pickle=False) as data:
-            assert {"U", "S", "Vt", "names", "rank", "pinv"} <= set(data.files)
+            assert {"U", "S", "Vt", "SVt", "names", "rank", "pinv"} <= set(data.files)
             u, s, vt, pinv = data["U"], data["S"], data["Vt"], data["pinv"]
             assert u.dtype == s.dtype == vt.dtype == pinv.dtype == np.float64
             assert int(data["rank"]) == k
@@ -68,7 +68,7 @@ def test_defaults_store_no_pinv_or_matrix(tmp_path) -> None:
     _glb(tmp_path / "in", "a.glb", _targets(2))
     (out,) = run(SvdConfig(tmp_path / "in", tmp_path / "out"))
     with np.load(out, allow_pickle=False) as data:
-        assert set(data.files) == {"U", "S", "Vt", "names", "rank", "rcond"}
+        assert set(data.files) == {"U", "S", "Vt", "SVt", "names", "rank", "rcond"}
 
 
 def test_save_matrix_from_sparse_glb(tmp_path) -> None:
@@ -161,4 +161,4 @@ def test_cli_svd_mpmath_backend(tmp_path) -> None:
     result = CliRunner().invoke(app, [*args, "--backend", "mpmath", "--digits", "25"])
     assert result.exit_code == 0, result.output
     with np.load(dst / "face.npz") as data:
-        assert set(data.files) == {"U", "S", "Vt", "names", "rank", "rcond", "pinv"}
+        assert set(data.files) == {"U", "S", "Vt", "SVt", "names", "rank", "rcond", "pinv"}
