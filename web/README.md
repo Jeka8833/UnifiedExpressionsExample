@@ -28,7 +28,7 @@ web/
 ├── public/                  copied to dist/ as-is: _headers, 404.html, favicon, og-image.png
 ├── tools/vite-plugin-site.js  copies GLB + MediaPipe WASM, versions models.json, SEO files
 ├── vite.config.js
-└── wrangler.toml            Cloudflare Pages project (for `wrangler pages deploy`)
+└── wrangler.toml            Cloudflare Worker with static assets (for `wrangler deploy`)
 ```
 
 The Vite root is `web/` so the Python project at the repository root stays untouched; the GLBs are
@@ -59,7 +59,7 @@ files in dev without copying them, adds the content hash to the GLB URLs, and fa
 
 `SITE_URL` is the absolute public URL of the site, without a trailing slash, e.g.
 `https://unified-expressions.pages.dev`. It is the only place the domain is configured. Set it in
-`web/.env.local` (see `.env.example`) or as a Cloudflare Pages variable. Without it the build still
+`web/.env.local` (see `.env.example`) or as a Cloudflare **build** variable. Without it the build still
 works, but `canonical`, `og:url`, `og:image`, `twitter:image` and `sitemap.xml` are left out.
 
 `public/og-image.png` (1200×630) is a screenshot of the inspector. To refresh it, run `npm run build`
@@ -69,35 +69,49 @@ and `npm run preview`, then:
 chrome --headless=new --window-size=1200,630 --hide-scrollbars --use-angle=swiftshader   --enable-unsafe-swiftshader --virtual-time-budget=20000 --screenshot=public/og-image.png http://localhost:4173/
 ```
 
-## Deploy to Cloudflare Pages
+## Deploy to Cloudflare
 
-### Git integration
+The site is deployed as a **Worker with static assets** (no Worker script): `wrangler.toml` points
+`[assets]` at `./dist`, `public/_headers` sets the cache headers and `404.html` is served for unknown
+paths. The same `dist/` can also be uploaded to a Pages project (see the end of this section).
 
-Workers & Pages → Create → Pages → Connect to Git, then:
+### Git integration (Workers Builds)
 
-| setting                | value             |
-|------------------------|-------------------|
-| Framework preset       | None (or Vite)    |
-| Root directory         | `web`             |
-| Build command          | `npm run build`   |
-| Build output directory | `dist`            |
-| Environment variables  | `SITE_URL` = your production URL (Production); optional `NODE_VERSION` = `22` (`web/.node-version` already pins it) |
+Workers & Pages → Create → Import a repository, then in the Worker's Settings → Build:
 
-The whole repository is cloned, so `../output/blender/*.glb` is available during the build.
+| setting                | value                                    |
+|------------------------|------------------------------------------|
+| Root directory         | `web`                                    |
+| Build command          | `npm run build`                          |
+| Deploy command         | `npx wrangler deploy`                    |
+| Build variables        | `SITE_URL` = your public URL, e.g. `https://unified-expressions-example.<account>.workers.dev` or your custom domain |
 
-### Manual deploy with Wrangler
+- The Worker's name in the dashboard must match `name` in `wrangler.toml`
+  (`unified-expressions-example`); change one of them so they agree.
+- `SITE_URL` is read by Vite at **build** time, so it goes under *Build → Variables and secrets*,
+  not under the Worker's runtime variables.
+- Node.js 22 comes from `web/.node-version`. The whole repository is cloned, so
+  `../output/blender/*.glb` is available during the build.
+- Wrangler is a pinned devDependency, so the deploy step does not download it every time.
+
+### Manual deploy
 
 ```bash
-npm run build
-npx wrangler pages deploy dist              # project name from wrangler.toml
-# or: npx wrangler pages deploy dist --project-name <name>
+npm run deploy        # = npm run build && wrangler deploy
 ```
 
-`npm run deploy` runs both steps. Set `SITE_URL` in `.env.local` before building. Change `name` in
-`wrangler.toml` to your Pages project name; Wrangler asks you to log in on the first run.
+Set `SITE_URL` in `.env.local` first. Wrangler asks you to log in on the first run.
+`npx wrangler dev` serves `dist/` locally with the same runtime, `_headers` and 404 handling.
 
-Limits: Cloudflare Pages allows 25 MiB per file and 20,000 files. The largest files are the MediaPipe
-WASM (~9.4 MB) and `face_decomposed.glb` (~5.6 MB).
+### Cloudflare Pages (alternative)
+
+For a Pages project use build command `npm run build`, output directory `dist`, root directory `web`
+and no deploy command, or upload manually with `npx wrangler pages deploy dist --project-name <name>`.
+Wrangler then prints a note that `wrangler.toml` is not a Pages config and ignores it; `_headers`
+and `404.html` work the same way.
+
+Limits (Workers static assets and Pages): 25 MiB per file, 20,000 files on the free plan. The
+largest files are the MediaPipe WASM (~9.4 MB) and `face_decomposed.glb` (~5.6 MB).
 
 ## Models (`models.json`)
 

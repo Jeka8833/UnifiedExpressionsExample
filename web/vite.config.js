@@ -6,8 +6,8 @@ import sitePlugin from './tools/vite-plugin-site.js';
 const root = path.dirname(fileURLToPath(import.meta.url));
 
 export default defineConfig(({ mode }) => {
-  // SITE_URL: absolute public URL of the site, e.g. https://example.pages.dev
-  // Set it in Cloudflare Pages (Settings → Variables) or in web/.env.local. Without it the build
+  // SITE_URL: absolute public URL of the site, e.g. https://example.workers.dev
+  // Set it as a Cloudflare build variable or in web/.env.local. Without it the build
   // still works, but canonical / og:url / og:image / sitemap.xml are left out.
   const env = loadEnv(mode, root, '');
   const siteUrl = (env.SITE_URL ?? '').trim().replace(/\/+$/, '');
