@@ -4,7 +4,7 @@ import { SHADING_MODES } from './materials.js';
 import { MorphPanel } from './ui/morphPanel.js';
 import { renderInfoCard } from './ui/infoCard.js';
 import { renderLegend } from './ui/legend.js';
-import { $, $$, el, toast, fmtLen, pickFile } from './ui/dom.js';
+import { $, $$, el, toast, fmtLen } from './ui/dom.js';
 import { downloadBlob, downloadJSON, poseJSON } from './exporters.js';
 import { FaceTracker } from './webcam.js';
 
@@ -65,6 +65,7 @@ async function main() {
   }
   state.entries = (cfg.models ?? []).map((m) => ({ ...m, kind: m.kind ?? 'generic', url: new URL(m.file, cfgUrl).href }));
   buildModelTabs();
+  buildVariantMenu();
   buildGlbLinks();
   setupTracking();
 
@@ -72,9 +73,10 @@ async function main() {
     showFatal(new Error('models.json lists no models.'));
     return;
   }
-  await activate(state.entries[0].id);
-  // Preload the remaining models in the background.
-  for (const e of state.entries.slice(1)) ensureRig(e).catch((err) => console.warn('Preload failed', e.id, err));
+  const main = state.entries.filter((e) => !e.hidden);
+  await activate((main[0] ?? state.entries[0]).id);
+  // Preload the remaining main models in the background (hidden variants load on demand).
+  for (const e of main.slice(1)) ensureRig(e).catch((err) => console.warn('Preload failed', e.id, err));
 }
 
 function okJson(r) {
@@ -99,12 +101,18 @@ function showFatal(e) {
 
 // ====================================================================== models
 function buildModelTabs() {
-  const nav = $('#modelTabs');
-  nav.replaceChildren(
-    ...state.entries.map((e) =>
-      el('button', { dataset: { id: e.id }, title: e.description ?? e.name, onclick: () => activate(e.id) }, [
+  // Main models are always shown; a hidden variant gets a tab only while it is open.
+  const shown = state.entries.filter((e) => !e.hidden || e.id === state.active?.id);
+  $('#modelTabs').replaceChildren(
+    ...shown.map((e) =>
+      el('button', {
+        class: e.hidden ? 'variant' : '',
+        dataset: { id: e.id },
+        title: e.description ?? e.name,
+        onclick: () => activate(e.id),
+      }, [
         el('span', { class: 'kind', style: { background: KIND_COLORS[e.kind] ?? KIND_COLORS.generic } }),
-        e.name,
+        e.hidden ? `⚠ ${e.name}` : e.name,
       ]),
     ),
   );
@@ -115,10 +123,46 @@ function highlightTab() {
   for (const b of $$('#modelTabs button')) b.classList.toggle('active', b.dataset.id === state.active?.id);
 }
 
+function buildVariantMenu() {
+  const variants = state.entries.filter((e) => e.hidden);
+  const root = $('#variantMenu');
+  root.hidden = !variants.length;
+  root.querySelector('.menu-list').replaceChildren(
+    el('div', { class: 'menu-note', text: 'Reference only. These do not follow the Unified Expressions standard.' }),
+    ...variants.map((e) =>
+      el('button', { role: 'menuitem', dataset: { id: e.id } }, [
+        el('span', { class: 'menu-title', text: `⚠ ${e.name}` }),
+        e.badge ? el('span', { class: 'variant-badge', text: e.badge }) : null,
+        e.description ? el('span', { class: 'menu-desc', text: e.description }) : null,
+      ].filter(Boolean)),
+    ),
+  );
+  setupMenu(root, (item) => activate(item.dataset.id));
+}
+
+function updateVariantWarning() {
+  const entry = state.active?.entry;
+  const box = $('#variantWarning');
+  box.hidden = !entry?.hidden;
+  if (!entry?.hidden) return;
+  box.replaceChildren(
+    el('b', { text: `⚠ ${entry.badge ?? 'Non-standard variant'}` }),
+    el('span', { text: entry.warning ?? '' }),
+    el('button', {
+      class: 'btn small',
+      text: 'Back to the main model',
+      onclick: () => {
+        const main = state.entries.find((x) => !x.hidden && x.kind === entry.kind) ?? state.entries.find((x) => !x.hidden);
+        if (main) activate(main.id);
+      },
+    }),
+  );
+}
+
 function buildGlbLinks() {
   $('#glbLinks').replaceChildren(
     ...state.entries
-      .filter((e) => e.url)
+      .filter((e) => e.url && !e.hidden)
       .map((e) => {
         const file = decodeURIComponent(e.url.split('/').pop());
         return el('a', { class: 'btn', href: e.url, download: file, title: e.url }, [`⬇ ${e.name} — ${file}`]);
@@ -126,13 +170,12 @@ function buildGlbLinks() {
   );
 }
 
-async function ensureRig(entry, source) {
+async function ensureRig(entry) {
   if (state.rigs.has(entry.id)) return state.rigs.get(entry.id);
   if (state.loading.has(entry.id)) return state.loading.get(entry.id);
   const p = (async () => {
-    const gltf = await loadGltf(source ?? entry.url);
+    const gltf = await loadGltf(entry.url);
     const rig = new MorphRig(entry, gltf);
-    if (entry.kind === 'auto') rig.kind = entry.kind = guessKind(rig.names);
     state.rigs.set(entry.id, rig);
     return rig;
   })();
@@ -144,15 +187,7 @@ async function ensureRig(entry, source) {
   }
 }
 
-function guessKind(names) {
-  const lower = names.map((n) => n.toLowerCase());
-  const tongue = lower.filter((n) => n.startsWith('tongue')).length;
-  if (tongue && tongue >= lower.length / 2) return 'tongue';
-  if (lower.some((n) => /^(jawopen|eyeclosed|eyeblink|mouthsmile|mouthcornerpull)/.test(n))) return 'face';
-  return 'generic';
-}
-
-async function activate(id, source) {
+async function activate(id) {
   const entry = state.entries.find((e) => e.id === id);
   if (!entry) return;
   const token = ++state.activateToken;
@@ -160,7 +195,7 @@ async function activate(id, source) {
   if (!rig) {
     showLoading(`Loading ${entry.name}…`);
     try {
-      rig = await ensureRig(entry, source);
+      rig = await ensureRig(entry);
     } catch (e) {
       console.error(e);
       toast(`Failed to load ${entry.name}: ${e.message}`, 'error');
@@ -173,10 +208,10 @@ async function activate(id, source) {
   state.active = rig;
   viewer.setRig(rig);
   morphPanel.setRig(rig);
-  highlightTab();
+  buildModelTabs();
+  updateVariantWarning();
   syncShadingUI();
   updateHud();
-  setStatus(`${entry.name}: ${rig.names.length} blendshapes · ${rig.vertexCount.toLocaleString()} vertices`);
 }
 
 function showLoading(text) {
@@ -186,8 +221,31 @@ function showLoading(text) {
 function hideLoading() {
   $('#loading').hidden = true;
 }
-function setStatus(text) {
-  $('#status').textContent = text;
+
+function setupInfoMenu() {
+  setupMenu($('#infoMenu'), (item) => document.getElementById(item.dataset.dialog).showModal());
+}
+
+/** Dropdown: the first button toggles the list; clicking an item closes it and calls onPick(item). */
+function setupMenu(root, onPick) {
+  const btn = root.querySelector(':scope > button');
+  const list = root.querySelector('.menu-list');
+  const setOpen = (open) => {
+    list.hidden = !open;
+    btn.setAttribute('aria-expanded', String(open));
+  };
+  btn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    setOpen(list.hidden);
+  });
+  list.addEventListener('click', (e) => {
+    const item = e.target.closest('[role=menuitem]');
+    if (!item) return;
+    setOpen(false);
+    onPick(item);
+  });
+  document.addEventListener('click', (e) => { if (!root.contains(e.target)) setOpen(false); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') setOpen(false); });
 }
 
 // ====================================================================== shading / overlays / camera
@@ -248,11 +306,7 @@ function buildStaticControls() {
     state.active?.resetAll();
     toast('All manual weights reset');
   });
-  $('#helpBtn').addEventListener('click', () => $('#helpDialog').showModal());
-  $('#openGlb').addEventListener('click', async () => {
-    const f = await pickFile('.glb,.gltf');
-    if (f) openLocalFile(f);
-  });
+  setupInfoMenu();
 
   // Exports
   $('#expPose').addEventListener('click', () => {
@@ -264,21 +318,6 @@ function buildStaticControls() {
   $('#expShot').addEventListener('click', async () => {
     const blob = await viewer.screenshot();
     if (blob) downloadBlob(`${state.active?.id ?? 'view'}_${viewer.settings.mode}.png`, blob, 'image/png');
-  });
-
-  // Drag & drop GLB
-  const vp = $('#viewport');
-  let dragDepth = 0;
-  vp.addEventListener('dragenter', (e) => { e.preventDefault(); dragDepth++; $('#dropHint').hidden = false; });
-  vp.addEventListener('dragover', (e) => e.preventDefault());
-  vp.addEventListener('dragleave', () => { if (--dragDepth <= 0) { dragDepth = 0; $('#dropHint').hidden = true; } });
-  vp.addEventListener('drop', (e) => {
-    e.preventDefault();
-    dragDepth = 0;
-    $('#dropHint').hidden = true;
-    const f = [...(e.dataTransfer?.files ?? [])].find((x) => /\.(glb|gltf)$/i.test(x.name));
-    if (f) openLocalFile(f);
-    else toast('Drop a .glb file', 'error');
   });
 
   document.addEventListener('keydown', onKey);
@@ -381,24 +420,6 @@ function renderInfo() {
   });
 }
 
-// ====================================================================== local files
-let localCounter = 0;
-async function openLocalFile(file) {
-  const id = `local-${++localCounter}`;
-  const entry = { id, name: file.name.replace(/\.(glb|gltf)$/i, ''), kind: 'auto', description: `Local file ${file.name}`, units: 'units' };
-  state.entries.push(entry);
-  buildModelTabs();
-  const buf = await file.arrayBuffer();
-  await activate(id, buf);
-  if (!state.rigs.has(id)) {
-    state.entries = state.entries.filter((e) => e.id !== id);
-    buildModelTabs();
-  } else {
-    buildModelTabs();
-    toast(`Opened ${file.name} as ${entry.kind}`, 'ok');
-  }
-}
-
 // ====================================================================== keyboard
 function onKey(e) {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
@@ -426,7 +447,7 @@ function onKey(e) {
     case '/': e.preventDefault(); $('#search').focus(); return;
     case '?': $('#helpDialog').showModal(); return;
     case 't': {
-      const other = state.entries.find((x) => x.kind !== state.active?.kind && (x.kind === 'face' || x.kind === 'tongue'));
+      const other = state.entries.find((x) => !x.hidden && x.kind !== state.active?.kind && (x.kind === 'face' || x.kind === 'tongue'));
       if (other) activate(other.id);
       return;
     }

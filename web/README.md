@@ -1,4 +1,4 @@
-# Blendshape Inspector (web)
+# Unified Expressions Example (web)
 
 Interactive 3D inspector for the face and tongue blendshapes produced by this repository
 (`output/blender/*.glb`). Static site, no build step and no install: three.js and MediaPipe
@@ -34,9 +34,14 @@ Webcam tracking needs a secure context: `localhost` or HTTPS.
 | `file`        | GLB path, relative to `models.json`                                             |
 | `units`       | label used for displacement values                                              |
 | `description` | tooltip (optional)                                                              |
+| `hidden`      | `true` = not a main tab, only listed under **Other variants** and loaded on demand (optional) |
+| `badge`, `warning` | short label and longer warning shown for hidden variants (optional) |
 | `mouthTarget` | `[x, y, z]` in model space, overrides the automatic anchor for the **Mouth** view (optional) |
 
-You can also drop any `.glb` onto the viewport, or use **Open GLB…**, to inspect a local file.
+
+Only the models listed in `models.json` can be viewed; local files cannot be opened.
+
+**Other variants** (top bar) holds reference tongues that do not follow Unified Expressions: `tongue.glb` (raw NVIDIA shapes only) and `tongue_vrcft_nvidia.glb` (the 12 standard shapes plus the 16 NVIDIA source shapes). While one is open, the viewport shows a warning.
 
 ## Features
 
@@ -50,3 +55,5 @@ You can also drop any `.glb` onto the viewport, or use **Open GLB…**, to inspe
 ## Keyboard
 
 `1`–`4` views · `F` fit · `C H V M N` shading · `W G A D X` overlays · `↑ ↓` select · `S` solo · `0` reset · `/` search · `T` face ↔ tongue · `?` help
+
+The **Info** menu in the top bar lists the controls and the licenses / credits of the third-party assets.

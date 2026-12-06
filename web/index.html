@@ -3,9 +3,9 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Blendshape Inspector — Face &amp; Tongue</title>
+  <title>Unified Expressions Example</title>
   <meta name="color-scheme" content="dark" />
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='7' fill='%237aa2ff'/%3E%3Ccircle cx='8' cy='8' r='3' fill='%23ff9ec7'/%3E%3C/svg%3E" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='2' y='2' width='20' height='20' rx='7' fill='%237aa2ff'/%3E%3Ccircle cx='8.5' cy='10' r='1.7' fill='%2310131a'/%3E%3Ccircle cx='15.5' cy='10' r='1.7' fill='%2310131a'/%3E%3Cpath d='M7.5 14.5q4.5 4 9 0' stroke='%2310131a' stroke-width='1.8' fill='none' stroke-linecap='round'/%3E%3C/svg%3E" />
   <link rel="stylesheet" href="css/style.css" />
   <script type="importmap">
     {
@@ -20,15 +20,30 @@
 <body>
   <header class="topbar">
     <div class="brand">
-      <span class="logo" aria-hidden="true"></span>
-      <span>Blendshape Inspector</span>
-      <span class="sub">Unified Expressions · VRCFT</span>
+      <svg class="logo" viewBox="0 0 24 24" aria-hidden="true">
+        <rect x="2" y="2" width="20" height="20" rx="7" fill="#7aa2ff" />
+        <circle cx="8.5" cy="10" r="1.7" fill="#10131a" />
+        <circle cx="15.5" cy="10" r="1.7" fill="#10131a" />
+        <path d="M7.5 14.5q4.5 4 9 0" stroke="#10131a" stroke-width="1.8" fill="none" stroke-linecap="round" />
+      </svg>
+      <span>Unified Expressions Example</span>
     </div>
     <nav id="modelTabs" class="seg models" aria-label="Models"></nav>
+    <div class="menu" id="variantMenu" hidden>
+      <button class="btn small" aria-haspopup="menu" aria-expanded="false" title="Reference models that do not follow the Unified Expressions standard">Other variants ▾</button>
+      <div class="menu-list left wide" role="menu" hidden></div>
+    </div>
     <div class="topbar-right">
-      <span id="status" class="status"></span>
-      <button id="openGlb" class="btn" title="Open a local GLB file (or drop it on the viewport)">Open GLB…</button>
-      <button id="helpBtn" class="btn icon-btn" title="Keyboard shortcuts">?</button>
+      <a class="btn icon-btn gh-link" href="https://github.com/Jeka8833/UnifiedExpressionsExample" target="_blank" rel="noopener" title="Source code on GitHub" aria-label="GitHub repository">
+        <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+      </a>
+      <div class="menu" id="infoMenu">
+        <button class="btn" aria-haspopup="menu" aria-expanded="false">Info ▾</button>
+        <div class="menu-list" role="menu" hidden>
+          <button role="menuitem" data-dialog="helpDialog">Controls &amp; shortcuts</button>
+          <button role="menuitem" data-dialog="licenseDialog">Licenses &amp; credits</button>
+        </div>
+      </div>
     </div>
   </header>
 
@@ -106,10 +121,10 @@
     <section class="viewport" id="viewport">
       <canvas id="canvas"></canvas>
       <div id="hud" class="hud tl"></div>
+      <div id="variantWarning" class="variant-warning" role="note" hidden></div>
       <div id="legend" class="legend" hidden></div>
       <div class="hud br hint">Drag rotate · Right-drag pan · Wheel zoom · <kbd>?</kbd> shortcuts</div>
       <div id="loading" class="loading" hidden><div class="spinner"></div><span id="loadingText">Loading…</span></div>
-      <div id="dropHint" class="drop" hidden>Drop a .glb file to inspect it</div>
       <div id="fatal" class="fatal" hidden></div>
     </section>
 
@@ -136,6 +151,16 @@
   </main>
 
   <dialog id="helpDialog">
+    <h3>Controls</h3>
+    <table class="keys">
+      <tr><td>Shading</td><td>Clay, heatmap of displacement from neutral, direction (RGB = XYZ or one axis), matcap, normals. <b>Sensitivity</b> sets the full-scale value, <b>Auto</b> fits it to the current maximum.</td></tr>
+      <tr><td>Overlays</td><td>Wireframe, neutral ghost, axis guides with grid, displacement vectors, translucent face (X-ray, face only).</td></tr>
+      <tr><td>Camera</td><td>Front · 3/4 · Side · Mouth presets, <b>Fit</b> frames the deformed shape, <b>Auto-rotate</b>.</td></tr>
+      <tr><td>Webcam</td><td><b>Start camera</b> drives the face with MediaPipe. <b>Calibrate neutral</b> stores your resting pose. Mirror, head rotation, smoothing and gain tune the result.</td></tr>
+      <tr><td>Export</td><td>Current pose as JSON, a PNG screenshot, and the source GLB files.</td></tr>
+      <tr><td>Blendshapes</td><td>Search, region filter, per-shape slider, <b>Active only</b>, <b>Reset all</b>. Select a shape to see its description, muscles and FACS code.</td></tr>
+      <tr><td>Mouse</td><td>Drag to rotate · right-drag to pan · wheel to zoom.</td></tr>
+    </table>
     <h3>Keyboard shortcuts</h3>
     <table class="keys">
       <tr><td><kbd>1</kbd>–<kbd>4</kbd></td><td>Front · 3/4 · Side · Mouth view</td></tr>
@@ -149,6 +174,40 @@
       <tr><td><kbd>T</kbd></td><td>Toggle face / tongue</td></tr>
     </table>
     <p class="muted">Double-click a slider to reset it to 0.</p>
+    <form method="dialog"><button class="btn">Close</button></form>
+  </dialog>
+
+  <dialog id="licenseDialog">
+    <h3>Licenses &amp; credits</h3>
+    <p>This project is released under the <a href="https://github.com/Jeka8833/UnifiedExpressionsExample/blob/master/LICENSE" target="_blank" rel="noopener">MIT License</a>, © 2026 Jeka8833. It uses the following third-party assets:</p>
+    <table class="keys">
+      <tr>
+        <td><a href="https://github.com/benaclejames/VRCFaceTracking" target="_blank" rel="noopener">VRCFaceTracking</a></td>
+        <td>Unified Expressions blendshape standard. <a href="https://github.com/benaclejames/VRCFaceTracking/blob/master/LICENSE" target="_blank" rel="noopener">Apache License 2.0</a>, © benaclejames.</td>
+      </tr>
+      <tr>
+        <td><a href="https://github.com/USC-ICT/ICT-FaceKit" target="_blank" rel="noopener">ICT-FaceKit</a></td>
+        <td>Face mesh and blendshapes. MIT License, © 2020 USC Institute for Creative Technologies.</td>
+      </tr>
+      <tr>
+        <td><a href="https://github.com/NVIDIA/Maya-ACE/tree/release/2.0" target="_blank" rel="noopener">NVIDIA Maya-ACE</a></td>
+        <td>Claire ARKit sample scene. <a href="https://raw.githubusercontent.com/NVIDIA/Maya-ACE/release/2.0/LICENSE.txt" target="_blank" rel="noopener">MIT License</a>, © 2024 NVIDIA Corporation.</td>
+      </tr>
+      <tr>
+        <td><a href="https://huggingface.co/nvidia/Audio2Face-3D-v2.3.1-Claire" target="_blank" rel="noopener">NVIDIA Audio2Face-3D v2.3.1 Claire</a></td>
+        <td>Tongue blendshapes (<code>bs_tongue.npz</code>). <a href="https://www.nvidia.com/en-us/agreements/enterprise-software/nvidia-open-model-license/" target="_blank" rel="noopener">NVIDIA Open Model License</a>.</td>
+      </tr>
+      <tr>
+        <td><a href="https://threejs.org/" target="_blank" rel="noopener">three.js</a> · <a href="https://ai.google.dev/edge/mediapipe/solutions/vision/face_landmarker" target="_blank" rel="noopener">MediaPipe</a></td>
+        <td>3D rendering (MIT) and webcam face tracking (Apache 2.0).</td>
+      </tr>
+    </table>
+    <h3>Thanks</h3>
+    <p>
+      Thanks to the <a href="https://github.com/VRCFaceTracking/docs" target="_blank" rel="noopener">VRCFaceTracking documentation</a>
+      team for the Unified Expressions blendshape descriptions used in this inspector.
+      Their documentation site does not state a license; all rights remain with its authors.
+    </p>
     <form method="dialog"><button class="btn">Close</button></form>
   </dialog>
 

@@ -33,7 +33,7 @@ export function renderInfoCard(root, { rig, index, onFocus, onSolo, onSet }) {
 
   const kv = (k, v) => v && el('div', { class: 'kv' }, [el('span', { class: 'k', text: k }), el('span', { class: 'v' }, v)]);
 
-  root.append(
+  const parts = [
     head,
     a.desc
       ? el('p', { class: 'info-desc', text: a.desc })
@@ -47,5 +47,6 @@ export function renderInfoCard(root, { rig, index, onFocus, onSolo, onSet }) {
     ]),
     a.tip && el('div', { class: 'tip' }, [el('strong', { text: 'Sculpting tip  ' }), a.tip]),
     el('a', { class: 'doclink', href: VRCFT_DOCS_URL, target: '_blank', rel: 'noopener', text: 'VRCFT Unified Expressions reference ↗' }),
-  );
+  ];
+  root.append(...parts.filter(Boolean));
 }

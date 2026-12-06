@@ -11,9 +11,8 @@ import { regionOf } from './data/anatomy.js';
 
 const loader = new GLTFLoader();
 
-export async function loadGltf(source) {
-  if (source instanceof ArrayBuffer) return loader.parseAsync(source, '');
-  return loader.loadAsync(source);
+export async function loadGltf(url) {
+  return loader.loadAsync(url);
 }
 
 const MAX_VECTORS = 4000;

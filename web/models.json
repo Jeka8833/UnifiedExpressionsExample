@@ -1,5 +1,5 @@
 {
-  "$schema_note": "List of models shown by the inspector. 'file' is resolved relative to this JSON file. kind: face | tongue | generic. Optional: mouthTarget [x,y,z] (model space) overrides the 'Mouth' camera anchor; description; units.",
+  "$schema_note": "List of models shown by the inspector. 'file' is resolved relative to this JSON file. kind: face | tongue | generic. Optional: mouthTarget [x,y,z] (model space) overrides the 'Mouth' camera anchor; description; units. Optional: hidden (true = only listed under 'Other variants', not preloaded) and warning (shown while the model is open).",
   "models": [
     {
       "id": "face",
@@ -16,6 +16,28 @@
       "file": "../output/blender/tongue_vrcft.glb",
       "units": "cm",
       "description": "Claire tongue with the 12 VRCFT / Unified Expressions tongue shapes."
+    },
+    {
+      "id": "tongue-nvidia",
+      "name": "Tongue · NVIDIA source",
+      "kind": "tongue",
+      "file": "../output/blender/tongue.glb",
+      "units": "cm",
+      "hidden": true,
+      "badge": "Not Unified Expressions",
+      "description": "Raw Claire tongue shapes from Audio2Face-3D (16 shapes, NVIDIA naming).",
+      "warning": "Raw NVIDIA Audio2Face tongue shapes. None of the 12 Unified Expressions tongue shapes are included, so this model does not follow the standard. Shown for reference only; use the main Tongue model."
+    },
+    {
+      "id": "tongue-vrcft-nvidia",
+      "name": "Tongue · VRCFT + NVIDIA source",
+      "kind": "tongue",
+      "file": "../output/blender/tongue_vrcft_nvidia.glb",
+      "units": "cm",
+      "hidden": true,
+      "badge": "Extra non-standard shapes",
+      "description": "The 12 Unified Expressions tongue shapes plus the 16 raw NVIDIA shapes they are built from (28 shapes).",
+      "warning": "Contains the 12 Unified Expressions tongue shapes plus 16 raw NVIDIA source shapes that are not part of the standard. Shown for reference only; use the main Tongue model."
     }
   ]
 }

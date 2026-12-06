@@ -44,14 +44,3 @@ export function fmtLen(v, units = '') {
   return `${v.toFixed(d)}${units ? ' ' + units : ''}`;
 }
 
-export function pickFile(accept) {
-  return new Promise((resolve) => {
-    const input = el('input', { type: 'file', accept, style: { display: 'none' } });
-    input.addEventListener('change', () => {
-      resolve(input.files?.[0] ?? null);
-      input.remove();
-    });
-    document.body.appendChild(input);
-    input.click();
-  });
-}
