@@ -24,7 +24,7 @@ VRCFT description, muscles and FACS action unit of each shape, displacement heat
 ARKit → Unified Expressions correspondence, and a webcam mode that drives the model with your own face
 (MediaPipe). The source of the site is in [`web/`](web/) (see [`web/README.md`](web/README.md)).
 
-Shapes combine freely. The heatmap shows how far each vertex moves from the neutral mesh:
+Face shapes combine freely. The heatmap shows how far each vertex moves from the neutral mesh:
 
 <table>
   <tr>
@@ -35,29 +35,37 @@ Shapes combine freely. The heatmap shows how far each vertex moves from the neut
   </tr>
 </table>
 
+Tongue shapes are different: most of them come in opposite pairs, and the two shapes of a pair must
+not be active at the same time. In VRCFT each pair is driven by one signed parameter, so only one side
+of a pair is ever non-zero:
+
+| Opposite pairs (never combined) |
+|---|
+| `TongueUp` ↔ `TongueDown` |
+| `TongueLeft` ↔ `TongueRight` |
+| `TongueCurlUp` ↔ `TongueBendDown` |
+| `TongueTwistLeft` ↔ `TongueTwistRight` |
+
+`TongueOut`, `TongueRoll`, `TongueSquish` and `TongueFlat` have no opposite. Shapes from different pairs can be mixed, as in the
+screenshot below.
+
 <a href="https://ue-example.jeka8833.pp.ua"><img src="docs/images/inspector-tongue.webp" alt="Tongue model in the online inspector: TongueOut, TongueCurlUp and TongueTwistLeft" width="100%"></a>
 
 ## How the face shapes are split
 
 ICT-FaceKit ships 57 ARKit-style expression shapes, but Unified Expressions is finer: some ARKit
 shapes cover several Unified Expressions shapes. 45 of the 65 face shapes map one-to-one (`eyeBlink_L` →
-`EyeClosedLeft`, `jawOpen` → `JawOpen`, …). The other 20 are cut out of 8 ARKit shapes
-([`face/decompose.py`](src/blendshape_compiller/face/decompose.py)):
+`EyeClosedLeft`, `jawOpen` → `JawOpen`, …). The other 20 are cut out of 8 ARKit shapes:
 
-| ARKit source | Unified Expressions parts | How the mask is built |
+| ARKit source | Unified Expressions parts | Split by |
 |---|---|---|
 | `mouthFunnel`, `mouthPucker` | `Lip{Funnel,Pucker}{Upper,Lower}{Left,Right}` (4 each) | left/right × upper/lower lip |
 | `mouthRollUpper`, `mouthRollLower` | `LipSuck{Upper,Lower}{Left,Right}` | left/right |
 | `mouthLeft`, `mouthRight` | `Mouth{Upper,Lower}{Left,Right}` | upper/lower lip |
 | `browDown_L`, `browDown_R` | `BrowPinch{Left,Right}` + `BrowLowerer{Left,Right}` | inner/outer part of the brow |
 
-Each part is the source displacement multiplied by a smooth per-vertex mask. Left and right are split
-with a smoothstep across the face midline. Upper and lower lip are split by the geodesic distance
-(Dijkstra over the mesh edges) to the upper and lower rim of the mouth opening, so the split follows
-the lips instead of a flat plane. The brow is split into an inner (pinch) and outer (lowerer) zone at
-the distance from the midline that holds the inner 25 % of the movement. The masks of one source sum
-to 1, so the parts at weight 1 add up to the original ARKit shape exactly;
-`facekit face verify` checks this to 1e-12.
+Each part keeps its own region of the source shape with a soft border, and all parts together at
+weight 1 give exactly the original ARKit shape.
 
 The images below use the same heatmap scale within each row. "Left" is the avatar's left, which is on
 the right side of the image.
