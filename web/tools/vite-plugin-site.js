@@ -157,7 +157,7 @@ function jsonLd(html, pageUrl, imageUrl) {
     offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
     license: 'https://opensource.org/licenses/MIT',
     author: { '@type': 'Person', name: 'Jeka8833', url: 'https://github.com/Jeka8833' },
-    sameAs: ['https://github.com/Jeka8833/unified_expressions_example'],
+    sameAs: ['https://github.com/Jeka8833/UnifiedExpressionsExample'],
     keywords: 'Unified Expressions, VRCFaceTracking, VRCFT, blendshapes, morph targets, ARKit, face tracking, three.js',
   };
   if (pageUrl) ld.url = pageUrl;

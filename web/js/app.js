@@ -4,6 +4,7 @@ import { SHADING_MODES } from './materials.js';
 import { MorphPanel } from './ui/morphPanel.js';
 import { renderInfoCard } from './ui/infoCard.js';
 import { renderLegend } from './ui/legend.js';
+import { CoverageView } from './ui/coverage.js';
 import { $, $$, el, toast, fmtLen } from './ui/dom.js';
 import { downloadBlob, downloadJSON, poseJSON } from './exporters.js';
 import { FaceTracker } from './webcam.js';
@@ -28,6 +29,7 @@ const morphPanel = new MorphPanel({
   meta: $('#listMeta'),
   activeOnly: $('#activeOnly'),
 });
+const coverage = new CoverageView($('#coverageView'));
 
 // ====================================================================== settings
 function loadSettings() {
@@ -54,6 +56,7 @@ Object.assign(viewer.settings, saved.viewer ?? {});
 // ====================================================================== startup
 async function main() {
   buildStaticControls();
+  setupViews();
   let cfg;
   // Relative to the deploy base (not the current path), so it also works from /index.html etc.
   const cfgUrl = new URL(`${import.meta.env.BASE_URL}models.json`, location.href);
@@ -127,7 +130,7 @@ function highlightTab() {
 function buildVariantMenu() {
   const variants = state.entries.filter((e) => e.hidden);
   const root = $('#variantMenu');
-  root.hidden = !variants.length;
+  root.hidden = !variants.length || view === 'coverage';
   root.querySelector('.menu-list').replaceChildren(
     el('div', { class: 'menu-note', text: 'Reference only. These do not follow the Unified Expressions standard.' }),
     ...variants.map((e) =>
@@ -178,6 +181,7 @@ async function ensureRig(entry) {
     const gltf = await loadGltf(entry.url);
     const rig = new MorphRig(entry, gltf);
     state.rigs.set(entry.id, rig);
+    if (!entry.hidden) updateCoverageShapes();
     return rig;
   })();
   state.loading.set(entry.id, p);
@@ -247,6 +251,55 @@ function setupMenu(root, onPick) {
   });
   document.addEventListener('click', (e) => { if (!root.contains(e.target)) setOpen(false); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') setOpen(false); });
+}
+
+// ====================================================================== views (3D inspector / module coverage)
+const COVERAGE_HASH = '#modules';
+let view = 'inspector';
+
+function setupViews() {
+  $('#viewTabs').addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-view]');
+    if (b) setView(b.dataset.view, true);
+  });
+  window.addEventListener('hashchange', () => setView(location.hash === COVERAGE_HASH ? 'coverage' : 'inspector'));
+  coverage.addEventListener('open', (e) => openShape(e.detail));
+  setView(location.hash === COVERAGE_HASH ? 'coverage' : 'inspector');
+}
+
+/** Switch views; push = add a history entry (#modules for the table, no hash for the inspector). */
+function setView(v, push = false) {
+  view = v;
+  const isCov = v === 'coverage';
+  $('#inspectorView').hidden = isCov;
+  $('#coverageView').hidden = !isCov;
+  $('#modelTabs').hidden = isCov;
+  document.body.classList.toggle('view-coverage', isCov);
+  for (const b of $$('#viewTabs button')) b.classList.toggle('active', b.dataset.view === v);
+  $('#variantMenu').hidden = isCov || !state.entries.some((e) => e.hidden);
+  if (push && (location.hash === COVERAGE_HASH) !== isCov) {
+    history.pushState(null, '', isCov ? COVERAGE_HASH : location.pathname + location.search);
+  }
+}
+
+function updateCoverageShapes() {
+  const names = [];
+  for (const [id, rig] of state.rigs) if (!state.entries.find((e) => e.id === id)?.hidden) names.push(...rig.names);
+  coverage.setModelShapes(names);
+}
+
+/** Open a shape from the coverage table in the 3D inspector (face or tongue model). */
+async function openShape(name) {
+  setView('inspector', true);
+  for (const entry of state.entries.filter((e) => !e.hidden)) {
+    const rig = await ensureRig(entry).catch(() => null);
+    const i = rig?.indexOf(name) ?? -1;
+    if (i < 0) continue;
+    if (state.active !== rig) await activate(entry.id);
+    if (state.active === rig) morphPanel.reveal(i);
+    return;
+  }
+  toast(`${name} is not a shape of the inspector models`);
 }
 
 // ====================================================================== shading / overlays / camera
@@ -418,6 +471,10 @@ function renderInfo() {
     },
     onSolo: () => rig.setSolo(i),
     onSet: (v) => rig.setManual(i, v),
+    onCoverage: (name) => {
+      setView('coverage', true);
+      coverage.reveal(name);
+    },
   });
 }
 
@@ -432,6 +489,11 @@ function onKey(e) {
   }
   const k = e.key.toLowerCase();
   if (tag === 'INPUT' && k.startsWith('arrow')) return; // let sliders handle arrows
+  if (view === 'coverage') {
+    if (k === '?') $('#helpDialog').showModal();
+    if (k === '/') { e.preventDefault(); $('#coverageView input[type=search]').focus(); }
+    return;
+  }
   const viewKey = Object.entries(VIEWS).find(([, v]) => v.key === e.key);
   if (viewKey) return viewer.setView(viewKey[0]);
   const mode = SHADING_MODES.find((m) => m.key.toLowerCase() === k);

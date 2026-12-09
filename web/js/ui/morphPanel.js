@@ -1,5 +1,16 @@
 import { el, fmt } from './dom.js';
 import { REGIONS } from '../data/anatomy.js';
+import { MODULES, isGazeShape, modulesUsing } from '../data/modules.js';
+
+/** Small "used by N modules" badge next to a shape name (nothing for non-standard shapes). */
+function usageBadge(name) {
+  if (isGazeShape(name)) {
+    return el('small', { class: 'uses eye', text: 'eye', title: 'Driven by the gaze direction, not by module expressions' });
+  }
+  const n = modulesUsing(name).length;
+  if (!n) return null;
+  return el('small', { class: 'uses', text: n, title: `Set by ${n} of ${MODULES.length} VRCFT modules`, style: `--usage:${(n / MODULES.length).toFixed(3)}` });
+}
 
 // Blendshape list: search, region chips, per-row weight slider / solo / reset, selection.
 export class MorphPanel extends EventTarget {
@@ -41,7 +52,7 @@ export class MorphPanel extends EventTarget {
       const eff = el('div', { class: 'eff' }, [el('span')]);
       const row = el('div', { class: 'morph-row', dataset: { i, region: rig.regions[i] } }, [
         el('span', { class: `dot r-${rig.regions[i]}` }),
-        el('button', { class: 'name', title: name, text: name, dataset: { act: 'select' } }),
+        el('button', { class: 'name', title: name, dataset: { act: 'select' } }, [el('span', { class: 'nm', text: name }), usageBadge(name)]),
         range,
         num,
         el('button', { class: 'icon solo', title: 'Solo: show only this shape', text: 'S', dataset: { act: 'solo' } }),
@@ -120,6 +131,23 @@ export class MorphPanel extends EventTarget {
     this.selected = i;
     if (i >= 0) this.rows[i].row.classList.add('selected');
     this.dispatchEvent(new CustomEvent('select', { detail: i }));
+  }
+
+  /** Select a shape and make sure its row is visible (clears filters that hide it). */
+  reveal(i) {
+    const r = this.rows[i];
+    if (!r) return;
+    if (r.row.hidden) {
+      this.searchEl.value = '';
+      this.activeOnlyEl.checked = false;
+      if (this.region !== 'all' && this.rig.regions[i] !== this.region) {
+        this.region = 'all';
+        [...this.chipsEl.children].forEach((c) => c.classList.toggle('active', c.dataset.region === 'all'));
+      }
+      this.applyFilter();
+    }
+    this.select(i);
+    r.row.scrollIntoView({ block: 'center' });
   }
 
   selectRelative(delta) {

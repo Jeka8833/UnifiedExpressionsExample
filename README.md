@@ -6,6 +6,10 @@ blendshape standard of [VRCFaceTracking](https://github.com/benaclejames/VRCFace
 Every standard shape is stored as a separate blendshape, so avatar creators and tool authors can see
 and measure exactly how each shape is supposed to move.
 
+> [!NOTE]
+> This repository was made entirely with AI: the code, the model-building pipeline, the website and the
+> documentation.
+
 <a href="https://ue-example.jeka8833.pp.ua"><img src="docs/images/inspector-face.webp" alt="Face model in the online inspector: smile pose with the displacement heatmap" width="100%"></a>
 
 - **Face**: the [ICT-FaceKit](https://github.com/USC-ICT/ICT-FaceKit) head, with its ARKit shapes
@@ -22,7 +26,8 @@ and measure exactly how each shape is supposed to move.
 The compiled models can be viewed in the browser, no installation needed: per-shape sliders with the
 VRCFT description, muscles and FACS action unit of each shape, displacement heatmaps and vectors, the
 ARKit → Unified Expressions correspondence, and a webcam mode that drives the model with your own face
-(MediaPipe). The source of the site is in [`web/`](web/) (see [`web/README.md`](web/README.md)).
+(MediaPipe), and a **Module coverage** table showing which Unified Expressions each VRCFaceTracking
+tracking module sets. The source of the site is in [`web/`](web/) (see [`web/README.md`](web/README.md)).
 
 Face shapes combine freely. The heatmap shows how far each vertex moves from the neutral mesh:
 

@@ -5,6 +5,9 @@ Interactive 3D inspector for the face and tongue blendshapes produced by this re
 and are bundled, nothing is loaded from a CDN except the MediaPipe face model
 (`face_landmarker.task` on `storage.googleapis.com`, fetched only when the webcam is started).
 
+> [!NOTE]
+> Like the rest of this repository, the website was made entirely with AI.
+
 ## Quick start
 
 Requires Node.js 20.19+ (22 recommended). All commands run in `web/`:
@@ -153,6 +156,13 @@ Only the models listed in `models.json` can be viewed; local files cannot be ope
 - **Overlays:** wireframe, neutral ghost, axis guides with grid, displacement vectors, translucent face (X-ray).
 - **Camera:** Front / 3/4 / Side / Mouth presets, **Fit** (frames the *deformed* shape), orbit / pan / zoom, auto-rotate.
 - **Blendshapes:** search, region filter (brows, eyes, cheeks, nose, lips, jaw, tongue), per-shape slider, solo and reset. The info card shows the VRCFT description, muscles, FACS AU, ARKit source, displacement stats and a sculpting tip.
+- **VRCFT modules:** each shape in the list shows how many VRCFaceTracking modules set it, and the info card lists them.
+  The **Module coverage** view (`#modules`) is a table of modules (columns) × Unified Expressions (rows):
+  hide rows / columns, sort them, and use **Min. usage** to keep (or dim) only shapes set by at least N of the
+  visible modules. `EyeClosedLeft/Right` are included too: they are not expressions (VRCFT sets them to
+  1 − eye openness), and hovering a cell shows which native values the module reads for them.
+  The data is `js/data/vrcftModules.json`, generated from `data/vrcft-modules.md` with
+  `node tools/build-module-usage.mjs` (rerun it after editing the markdown).
 - **Export:** pose JSON, a PNG screenshot, and the source GLBs.
 - **Webcam:** MediaPipe Face Landmarker. ARKit scores are converted to Unified Expressions (same table as `src/blendshape_compiller/face/mappings.py`), with mirroring, smoothing, gain, head rotation and **Calibrate neutral** (stores the head pose and the resting blendshape scores).
 

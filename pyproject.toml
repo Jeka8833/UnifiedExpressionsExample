@@ -30,9 +30,9 @@ dev = [
 facekit = "blendshape_compiller.cli:main"
 
 [project.urls]
-Homepage = "https://github.com/Jeka8833/facekit-blendshapes"
-Repository = "https://github.com/Jeka8833/facekit-blendshapes"
-Issues = "https://github.com/Jeka8833/facekit-blendshapes/issues"
+Homepage = "https://github.com/Jeka8833/UnifiedExpressionsExample"
+Repository = "https://github.com/Jeka8833/UnifiedExpressionsExample"
+Issues = "https://github.com/Jeka8833/UnifiedExpressionsExample/issues"
 
 [tool.setuptools.packages.find]
 where = ["src"]

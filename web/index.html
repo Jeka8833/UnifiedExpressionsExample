@@ -41,6 +41,10 @@
       <div class="menu-list left wide" role="menu" hidden></div>
     </div>
     <div class="topbar-right">
+      <nav id="viewTabs" class="seg views" aria-label="Views">
+        <button data-view="inspector" title="3D blendshape inspector">3D inspector</button>
+        <button data-view="coverage" title="Which blendshapes each VRCFaceTracking module sets">Module coverage</button>
+      </nav>
       <a class="btn icon-btn gh-link" href="https://github.com/Jeka8833/UnifiedExpressionsExample" target="_blank" rel="noopener" title="Source code on GitHub" aria-label="GitHub repository">
         <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
       </a>
@@ -55,7 +59,7 @@
     </div>
   </header>
 
-  <main class="layout">
+  <main class="layout" id="inspectorView">
     <!-- ============================== left: view, overlays, camera, tracking, export -->
     <aside class="panel left" aria-label="View settings">
       <section class="card">
@@ -140,7 +144,7 @@
           <p>Unified Expressions Example is an interactive 3D viewer for the 65 face blendshapes and 12 tongue shapes
             of the VRCFaceTracking Unified Expressions standard. Enable JavaScript to explore the models, or get the
             GLB files and the source code on
-            <a href="https://github.com/Jeka8833/unified_expressions_example">GitHub</a>.</p>
+            <a href="https://github.com/Jeka8833/UnifiedExpressionsExample">GitHub</a>.</p>
         </div>
       </noscript>
     </section>
@@ -166,6 +170,9 @@
       </div>
     </aside>
   </main>
+
+  <!-- ============================== module coverage: modules x blendshapes table (js/ui/coverage.js) -->
+  <section id="coverageView" class="coverage" aria-label="VRCFT module coverage" hidden></section>
 
   <dialog id="aboutDialog" aria-labelledby="aboutTitle">
     <!-- Static description of the project: readable by search engines without running JavaScript. -->
@@ -197,11 +204,13 @@
     <h3>What you can inspect</h3>
     <ul>
       <li>Per-shape sliders with search, region filters, solo and the VRCFT description, muscles and FACS action unit of each shape.</li>
+      <li>A module coverage table: which Unified Expressions each VRCFaceTracking tracking module (ALVR, Virtual Desktop, Quest Pro OpenXR, SRanipal, Babble and others) actually sets, checked against the module code.</li>
       <li>Shading modes: clay, displacement heatmap, displacement direction, matcap and normals; wireframe, neutral ghost and displacement vectors.</li>
       <li>Export of the current pose as JSON, PNG screenshots and the source GLB files.</li>
     </ul>
+    <p class="ai-note">This project was made entirely with AI: the code, the model-building pipeline, this website and the documentation.</p>
     <p class="muted">Source code, the Python pipeline that builds the models, and licenses:
-      <a href="https://github.com/Jeka8833/unified_expressions_example" target="_blank" rel="noopener">github.com/Jeka8833/unified_expressions_example</a>.</p>
+      <a href="https://github.com/Jeka8833/UnifiedExpressionsExample" target="_blank" rel="noopener">github.com/Jeka8833/UnifiedExpressionsExample</a>.</p>
     <form method="dialog"><button class="btn">Close</button></form>
   </dialog>
 
@@ -213,7 +222,8 @@
       <tr><td>Camera</td><td>Front · 3/4 · Side · Mouth presets, <b>Fit</b> frames the deformed shape, <b>Auto-rotate</b>.</td></tr>
       <tr><td>Webcam</td><td><b>Start camera</b> drives the face with MediaPipe. <b>Calibrate neutral</b> stores your resting pose. Mirror, head rotation, smoothing and gain tune the result.</td></tr>
       <tr><td>Export</td><td>Current pose as JSON, a PNG screenshot, and the source GLB files.</td></tr>
-      <tr><td>Blendshapes</td><td>Search, region filter, per-shape slider, <b>Active only</b>, <b>Reset all</b>. Select a shape to see its description, muscles and FACS code.</td></tr>
+      <tr><td>Blendshapes</td><td>Search, region filter, per-shape slider, <b>Active only</b>, <b>Reset all</b>. Select a shape to see its description, muscles, FACS code and the VRCFT modules that set it.</td></tr>
+      <tr><td>Module coverage</td><td>Table of VRCFT tracking modules (columns) and the Unified Expressions they set (rows). Hide rows or columns with <b>×</b>, restore them from the bar above the table; <b>Min. usage</b> keeps only shapes set by at least N of the visible modules. Click a shape to open it in 3D.</td></tr>
       <tr><td>Mouse</td><td>Drag to rotate · right-drag to pan · wheel to zoom.</td></tr>
     </table>
     <h3>Keyboard shortcuts</h3>

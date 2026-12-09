@@ -1,10 +1,44 @@
 import { el, fmtLen } from './dom.js';
 import { anatomyOf, REGIONS, VRCFT_DOCS_URL } from '../data/anatomy.js';
 import { UE_TO_ARKIT } from '../data/arkit.js';
+import { MODULES, MODULE_EXPRESSIONS, isEyeClosedShape, isGazeShape, modulesUsing, sourceText } from '../data/modules.js';
 
 const regionLabel = (id) => REGIONS.find((r) => r.id === id)?.label ?? id;
 
-export function renderInfoCard(root, { rig, index, onFocus, onSolo, onSet }) {
+/** "VRCFT modules" block: which tracking modules set this shape. */
+function modulesBlock(name, known, onCoverage) {
+  const head = (extra) => el('div', { class: 'mods-head' }, [el('span', { class: 'k', text: 'VRCFT modules' }), ...extra]);
+  if (isGazeShape(name)) {
+    return el('div', { class: 'mods' }, [
+      head([]),
+      el('div', { class: 'muted small-text', text: 'Driven by the gaze direction rather than a module expression, so it is not listed per module.' }),
+    ]);
+  }
+  const eyeClosed = isEyeClosedShape(name);
+  const listed = MODULE_EXPRESSIONS.includes(name);
+  if (!listed && !known) return null;
+  const users = modulesUsing(name);
+  const p = users.length / MODULES.length;
+  return el('div', { class: 'mods' }, [
+    head([
+      el('div', { class: 'cov-bar', title: `${Math.round(p * 100)}% of modules` }, [el('span', { style: { width: `${p * 100}%` } })]),
+      el('span', { class: 'mono', text: `${users.length} / ${MODULES.length}` }),
+      listed && onCoverage ? el('button', { class: 'link small-text', text: 'table →', title: 'Show this shape in the module coverage table', onclick: () => onCoverage(name) }) : null,
+    ]),
+    users.length
+      ? el('div', { class: 'mod-chips' }, users.map((m) => el('span', {
+          class: 'mod-chip',
+          text: m.short,
+          title: `${m.name} · v${m.version ?? '—'}${eyeClosed ? `\n1 − openness, from:\n${sourceText(m, name)}` : ''}`,
+        })))
+      : el('div', { class: 'muted small-text', text: 'No VRCFT module sets this shape.' }),
+    eyeClosed
+      ? el('div', { class: 'muted small-text', text: 'Not a Unified Expression: VRCFT sets it to 1 − eye openness. Hover a module to see the native values it reads.' })
+      : null,
+  ]);
+}
+
+export function renderInfoCard(root, { rig, index, onFocus, onSolo, onSet, onCoverage }) {
   root.replaceChildren();
   if (!rig || index < 0) {
     root.append(el('div', { class: 'muted', text: 'Select a blendshape to see its reference.' }));
@@ -45,6 +79,7 @@ export function renderInfoCard(root, { rig, index, onFocus, onSolo, onSet }) {
       kv('Max |Δ|', fmtLen(st.maxDisp, rig.units)),
       kv('Vertices moved', `${st.count.toLocaleString()} / ${rig.vertexCount.toLocaleString()}`),
     ]),
+    modulesBlock(name, a.known, onCoverage),
     a.tip && el('div', { class: 'tip' }, [el('strong', { text: 'Sculpting tip  ' }), a.tip]),
     el('a', { class: 'doclink', href: VRCFT_DOCS_URL, target: '_blank', rel: 'noopener', text: 'VRCFT Unified Expressions reference ↗' }),
   ];
