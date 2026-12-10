@@ -29,6 +29,7 @@ export function poseJSON(rig) {
     format: 'blendshape-pose',
     version: 1,
     model: { id: rig.id, name: rig.entry.name, file: rig.entry.file?.split('?')[0] ?? null, kind: rig.kind },
+    shapeSet: rig.shapeSet === 'arkit' ? 'arkit52' : 'unified',
     exportedAt: new Date().toISOString(),
     solo: rig.solo >= 0 ? rig.names[rig.solo] : null,
     weights,

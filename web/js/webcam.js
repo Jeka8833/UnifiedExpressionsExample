@@ -18,7 +18,8 @@ export class FaceTracker extends EventTarget {
     this.running = false;
     this.landmarker = null;
     this.options = { mirror: true, smoothing: 0.5, gain: 1.2, head: true, headGain: 1 };
-    this.smoothed = new Map();
+    this.smoothed = new Map(); // Unified Expressions weights
+    this.smoothedArkit = new Map(); // the same scores under their ARKit names (ARKit 52 mode)
     this.rawScores = {};
     this.baseline = null;
     this.neutralInv = new THREE.Quaternion();
@@ -72,6 +73,7 @@ export class FaceTracker extends EventTarget {
     await this.video.play();
     this.running = true;
     this.smoothed.clear();
+    this.smoothedArkit.clear();
     this._status('Tracking');
     this._schedule();
   }
@@ -92,6 +94,7 @@ export class FaceTracker extends EventTarget {
     this.neutralInv.copy(this.rawQ).invert();
     this.baseline = { ...this.rawScores };
     this.smoothed.clear();
+    this.smoothedArkit.clear();
   }
 
   clearCalibration() {
@@ -136,6 +139,7 @@ export class FaceTracker extends EventTarget {
     }
     const alpha = 1 - Math.min(0.97, Math.max(0, o.smoothing));
     const targets = new Map();
+    const arkit = new Map();
     for (const c of cats) {
       const ak = c.categoryName;
       this.rawScores[ak] = c.score;
@@ -145,15 +149,20 @@ export class FaceTracker extends EventTarget {
       const b = this.baseline?.[ak] ?? 0;
       if (b > 0) val = b < 0.98 ? Math.max(0, (val - b) / (1 - b)) : 0;
       val = Math.min(1, val * o.gain);
+      arkit.set(o.mirror ? swapLeftRight(ak) : ak, val);
       for (const ue of ues) {
         const name = o.mirror ? swapLeftRight(ue) : ue;
         targets.set(name, Math.max(targets.get(name) ?? 0, val));
       }
     }
-    for (const [name, val] of targets) {
-      const prev = this.smoothed.get(name);
-      this.smoothed.set(name, prev === undefined ? val : prev + (val - prev) * alpha);
-    }
+    const smooth = (map, values) => {
+      for (const [name, val] of values) {
+        const prev = map.get(name);
+        map.set(name, prev === undefined ? val : prev + (val - prev) * alpha);
+      }
+    };
+    smooth(this.smoothed, targets);
+    smooth(this.smoothedArkit, arkit);
 
     const mat = res.facialTransformationMatrixes?.[0]?.data;
     if (mat) {
@@ -168,6 +177,6 @@ export class FaceTracker extends EventTarget {
       const q = new THREE.Quaternion().setFromEuler(e);
       this.headQ.slerp(q, alpha);
     }
-    this.dispatchEvent(new CustomEvent('frame', { detail: { faceFound: true, weights: this.smoothed, headQ: this.headQ } }));
+    this.dispatchEvent(new CustomEvent('frame', { detail: { faceFound: true, weights: this.smoothed, arkitWeights: this.smoothedArkit, headQ: this.headQ } }));
   }
 }

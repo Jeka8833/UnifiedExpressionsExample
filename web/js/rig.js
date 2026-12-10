@@ -10,16 +10,36 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { regionOf } from './data/anatomy.js';
 
 const loader = new GLTFLoader();
+const buffers = new Map(); // url -> Promise<ArrayBuffer>
 
+/** Load a GLB. The file is downloaded once; every call parses a fresh scene (a MorphRig consumes it). */
 export async function loadGltf(url) {
-  return loader.loadAsync(url);
+  if (!buffers.has(url)) {
+    const p = fetch(url).then((r) => {
+      if (!r.ok) throw new Error(`${url}: HTTP ${r.status}`);
+      return r.arrayBuffer();
+    });
+    buffers.set(url, p);
+    p.catch(() => buffers.delete(url));
+  }
+  return loader.parseAsync(await buffers.get(url), new URL('.', url).href);
 }
 
 const MAX_VECTORS = 4000;
 
 export class MorphRig {
-  constructor(entry, gltf) {
+  /**
+   * @param {object} [opts]
+   * @param {{id: string, order: string[], sources: Record<string, string[]>}} [opts.shapeSet]
+   *   Rebuild the morph targets as another shape set: each shape of `order` becomes the sum of its
+   *   `sources` (morph target names of the GLB); shapes without any source in a mesh are skipped.
+   */
+  constructor(entry, gltf, { shapeSet = null } = {}) {
     this.entry = entry;
+    this.shapeSet = shapeSet?.id ?? 'source';
+    this._set = shapeSet;
+    this.sourceNames = []; // morph target names of the GLB itself
+    this.sources = []; // per shape: names of the GLB targets it is built from
     this.id = entry.id;
     this.kind = entry.kind || 'generic';
     this.units = entry.units || 'units';
@@ -79,17 +99,46 @@ export class MorphRig {
     for (const [k, v] of Object.entries(mesh.morphTargetDictionary || {})) inv[v] = k;
     const morphs = g.morphAttributes.position || [];
     const relative = g.morphTargetsRelative;
-    const targets = [];
+    const raw = new Map(); // GLB target name -> dense deltas
     morphs.forEach((attr, k) => {
-      const gi = this._addName(inv[k] ?? `${mesh.name || 'mesh'}_target_${k}`);
+      const name = inv[k] ?? `${mesh.name || 'mesh'}_target_${k}`;
+      const d = new Float32Array(n * 3);
+      for (let i = 0; i < n; i++) {
+        d[3 * i] = attr.getX(i);
+        d[3 * i + 1] = attr.getY(i);
+        d[3 * i + 2] = attr.getZ(i);
+        if (!relative) { d[3 * i] -= base[3 * i]; d[3 * i + 1] -= base[3 * i + 1]; d[3 * i + 2] -= base[3 * i + 2]; }
+      }
+      raw.set(name, d);
+      if (!this.sourceNames.includes(name)) this.sourceNames.push(name);
+    });
+
+    // Shapes of this rig: the GLB targets as they are, or the shape set built from them.
+    const shapes = [];
+    if (!this._set) {
+      for (const [name, d] of raw) shapes.push({ name, d, from: [name] });
+    } else {
+      for (const name of this._set.order) {
+        const from = (this._set.sources[name] ?? []).filter((src) => raw.has(src));
+        if (!from.length) continue;
+        const d = new Float32Array(n * 3);
+        for (const src of from) {
+          const s = raw.get(src);
+          for (let j = 0; j < d.length; j++) d[j] += s[j];
+        }
+        shapes.push({ name, d, from });
+      }
+    }
+    const targets = shapes.map(({ name, d, from }) => {
+      const gi = this._addName(name);
+      this.sources[gi] = [...new Set([...(this.sources[gi] ?? []), ...from])];
       const idx = [];
       const vals = [];
       for (let i = 0; i < n; i++) {
-        let x = attr.getX(i), y = attr.getY(i), z = attr.getZ(i);
-        if (!relative) { x -= base[3 * i]; y -= base[3 * i + 1]; z -= base[3 * i + 2]; }
+        const x = d[3 * i], y = d[3 * i + 1], z = d[3 * i + 2];
         if (x !== 0 || y !== 0 || z !== 0) { idx.push(i); vals.push(x, y, z); }
       }
-      targets.push({ gi, idx: Uint32Array.from(idx), d: Float32Array.from(vals) });
+      return { gi, idx: Uint32Array.from(idx), d: Float32Array.from(vals) };
     });
 
     // Disable GPU morphing — we write final positions ourselves.
@@ -252,6 +301,13 @@ export class MorphRig {
     const i = this._index.get(name);
     if (i !== undefined) return i;
     return this._ci.get(String(name).toLowerCase()) ?? -1;
+  }
+
+  /** Index of the shape built from the GLB target `name` (itself, or the shape-set shape containing it). */
+  indexOfSource(name) {
+    const i = this.indexOf(name);
+    if (i >= 0) return i;
+    return this.sources.findIndex((from) => from?.includes(name));
   }
 
   effective(i) {

@@ -153,6 +153,7 @@
     <aside class="panel right" aria-label="Blendshapes">
       <div class="tabs">
         <span class="tab active">Blendshapes</span>
+        <div id="shapeSetSeg" class="seg small shape-set" role="group" aria-label="Shape set"></div>
       </div>
 
       <div class="tab-body" id="tab-shapes">
@@ -223,6 +224,7 @@
       <tr><td>Webcam</td><td><b>Start camera</b> drives the face with MediaPipe. <b>Calibrate neutral</b> stores your resting pose. Mirror, head rotation, smoothing and gain tune the result.</td></tr>
       <tr><td>Export</td><td>Current pose as JSON, a PNG screenshot, and the source GLB files.</td></tr>
       <tr><td>Blendshapes</td><td>Search, region filter, per-shape slider, <b>Active only</b>, <b>Reset all</b>. Select a shape to see its description, muscles, FACS code and the VRCFT modules that set it.</td></tr>
+      <tr><td>Shape set</td><td><b>Unified Expressions</b> shows every base shape of the model. <b>ARKit 52</b> reduces it to the official ARKit set: each ARKit shape is the sum of the Unified Expressions shapes it was split into. Use it if you only want to sculpt the standard 52 shapes.</td></tr>
       <tr><td>Module coverage</td><td>Table of VRCFT tracking modules (columns) and the Unified Expressions they set (rows). Hide rows or columns with <b>×</b>, restore them from the bar above the table; <b>Min. usage</b> keeps only shapes set by at least N of the visible modules. Click a shape to open it in 3D.</td></tr>
       <tr><td>Mouse</td><td>Drag to rotate · right-drag to pan · wheel to zoom.</td></tr>
     </table>

@@ -36,6 +36,30 @@ const variantLabel = (v) => {
 };
 const sourceList = (cell) => (cell === '—' ? [] : cell.split(',').map((x) => x.trim()).filter(Boolean));
 
+// VRCFaceTracking.Core.Params.Expressions.UnifiedExpressions, in enum order (without Max). Every one of
+// them becomes a row of the coverage table, including the ones no module sets.
+const UNIFIED_EXPRESSIONS = [
+  'EyeSquintRight', 'EyeSquintLeft', 'EyeWideRight', 'EyeWideLeft',
+  'BrowPinchRight', 'BrowPinchLeft', 'BrowLowererRight', 'BrowLowererLeft',
+  'BrowInnerUpRight', 'BrowInnerUpLeft', 'BrowOuterUpRight', 'BrowOuterUpLeft',
+  'NasalDilationRight', 'NasalDilationLeft', 'NasalConstrictRight', 'NasalConstrictLeft',
+  'CheekSquintRight', 'CheekSquintLeft', 'CheekPuffRight', 'CheekPuffLeft', 'CheekSuckRight', 'CheekSuckLeft',
+  'JawOpen', 'JawRight', 'JawLeft', 'JawForward', 'JawBackward', 'JawClench', 'JawMandibleRaise', 'MouthClosed',
+  'LipSuckUpperRight', 'LipSuckUpperLeft', 'LipSuckLowerRight', 'LipSuckLowerLeft', 'LipSuckCornerRight', 'LipSuckCornerLeft',
+  'LipFunnelUpperRight', 'LipFunnelUpperLeft', 'LipFunnelLowerRight', 'LipFunnelLowerLeft',
+  'LipPuckerUpperRight', 'LipPuckerUpperLeft', 'LipPuckerLowerRight', 'LipPuckerLowerLeft',
+  'MouthUpperUpRight', 'MouthUpperUpLeft', 'MouthUpperDeepenRight', 'MouthUpperDeepenLeft', 'NoseSneerRight', 'NoseSneerLeft',
+  'MouthLowerDownRight', 'MouthLowerDownLeft',
+  'MouthUpperRight', 'MouthUpperLeft', 'MouthLowerRight', 'MouthLowerLeft',
+  'MouthCornerPullRight', 'MouthCornerPullLeft', 'MouthCornerSlantRight', 'MouthCornerSlantLeft',
+  'MouthFrownRight', 'MouthFrownLeft', 'MouthStretchRight', 'MouthStretchLeft',
+  'MouthDimpleRight', 'MouthDimpleLeft', 'MouthRaiserUpper', 'MouthRaiserLower',
+  'MouthPressRight', 'MouthPressLeft', 'MouthTightenerRight', 'MouthTightenerLeft',
+  'TongueOut', 'TongueUp', 'TongueDown', 'TongueRight', 'TongueLeft', 'TongueRoll',
+  'TongueBendDown', 'TongueCurlUp', 'TongueSquish', 'TongueFlat', 'TongueTwistRight', 'TongueTwistLeft',
+  'SoftPalateClose', 'ThroatSwallow', 'NeckFlexRight', 'NeckFlexLeft',
+];
+
 const modules = [];
 const eyeClosed = new Map(); // module name -> [{ variant, left, right }]
 let cur = null;
@@ -72,7 +96,7 @@ for (let i = 0; i < lines.length; i++) {
     const names = body.join(',').split(',').map((s) => s.trim()).filter(Boolean);
     if (names.length !== +out[1]) throw new Error(`${cur.name}: header says ${out[1]} expressions, found ${names.length}`);
     if (new Set(names).size !== names.length) throw new Error(`${cur.name}: duplicate expression names`);
-    for (const n of names) if (!/^[A-Z][A-Za-z]+$/.test(n)) throw new Error(`${cur.name}: unexpected name "${n}"`);
+    for (const n of names) if (!UNIFIED_EXPRESSIONS.includes(n)) throw new Error(`${cur.name}: "${n}" is not a Unified Expression`);
     cur.expressions = names;
   }
 }
@@ -84,16 +108,8 @@ for (const m of modules) {
 }
 if (eyeClosed.size) throw new Error(`EyeClosed table lists unknown modules: ${[...eyeClosed.keys()].join(', ')}`);
 
-// Every list follows the VRCFT UnifiedExpressions enum order: merge them into one ordered list.
-const order = [];
-for (const m of modules) {
-  let at = 0;
-  for (const n of m.expressions) {
-    const k = order.indexOf(n);
-    if (k >= 0) at = k + 1;
-    else order.splice(at++, 0, n);
-  }
-}
+// Rows: every Unified Expression in enum order, whether or not a module sets it.
+const order = [...UNIFIED_EXPRESSIONS];
 
 // Eye closing first (VRCFT lists Right before Left), when any module provides it.
 for (const side of ['Left', 'Right']) {
@@ -101,4 +117,6 @@ for (const side of ['Left', 'Right']) {
 }
 
 fs.writeFileSync(output, `${JSON.stringify({ source, order, modules }, null, 2)}\n`);
-console.log(`${modules.length} modules (${modules.filter((m) => m.eyeClosed.length).length} with EyeClosed), ${order.length} shapes -> ${path.relative(process.cwd(), output)}`);
+const unused = UNIFIED_EXPRESSIONS.filter((n) => !modules.some((m) => m.expressions.includes(n)));
+console.log(`${modules.length} modules (${modules.filter((m) => m.eyeClosed.length).length} with EyeClosed), ${order.length} shapes`
+  + ` (${unused.length} set by no module) -> ${path.relative(process.cwd(), output)}`);

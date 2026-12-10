@@ -156,11 +156,18 @@ Only the models listed in `models.json` can be viewed; local files cannot be ope
 - **Overlays:** wireframe, neutral ghost, axis guides with grid, displacement vectors, translucent face (X-ray).
 - **Camera:** Front / 3/4 / Side / Mouth presets, **Fit** (frames the *deformed* shape), orbit / pan / zoom, auto-rotate.
 - **Blendshapes:** search, region filter (brows, eyes, cheeks, nose, lips, jaw, tongue), per-shape slider, solo and reset. The info card shows the VRCFT description, muscles, FACS AU, ARKit source, displacement stats and a sculpting tip.
+- **Shape set:** the toggle above the blendshape list switches between **Unified Expressions** (every base shape of the
+  model) and **ARKit 52** (only the official ARKit set, for avatars that use just the standard shapes). An ARKit shape is
+  built in the browser as the sum of the Unified Expressions shapes it was split into (`ARKIT_SOURCES` in
+  `js/data/arkit.js`), so the face shows 51 shapes and the tongue model `tongueOut`. Webcam tracking and pose export
+  follow the selected set; reference variants always show their own shapes.
 - **VRCFT modules:** each shape in the list shows how many VRCFaceTracking modules set it, and the info card lists them.
   The **Module coverage** view (`#modules`) is a table of modules (columns) × Unified Expressions (rows):
   hide rows / columns, sort them, and use **Min. usage** to keep (or dim) only shapes set by at least N of the
   visible modules. `EyeClosedLeft/Right` are included too: they are not expressions (VRCFT sets them to
   1 − eye openness), and hovering a cell shows which native values the module reads for them.
+  Every Unified Expression gets a row, even if no module sets it. Shapes no module can drive
+  properly (`NOT_RECOMMENDED` in `js/data/modules.js`) are tagged *don't create*.
   The data is `js/data/vrcftModules.json`, generated from `data/vrcft-modules.md` with
   `node tools/build-module-usage.mjs` (rerun it after editing the markdown).
 - **Export:** pose JSON, a PNG screenshot, and the source GLBs.

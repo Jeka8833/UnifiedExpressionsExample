@@ -37,8 +37,25 @@ export const MODULES = data.modules.map((m, i) => {
   };
 });
 
-/** Every shape set by at least one module: EyeClosed first, then expressions in VRCFT enum order. */
+/** EyeClosed first, then every Unified Expression in VRCFT enum order (also those no module sets). */
 export const MODULE_EXPRESSIONS = data.order;
+
+/**
+ * Shapes not worth sculpting: no module drives them properly. Most are never set at all;
+ * MouthUpperDeepen* and MouthCornerSlant* are written by many modules, but none of them drives
+ * these shapes correctly, so on an avatar they would stay idle or misfire.
+ */
+export const NOT_RECOMMENDED = new Set([
+  'NasalDilationRight', 'NasalDilationLeft', 'NasalConstrictRight', 'NasalConstrictLeft',
+  'JawBackward', 'JawClench', 'JawMandibleRaise',
+  'LipSuckCornerRight', 'LipSuckCornerLeft',
+  'MouthUpperDeepenRight', 'MouthUpperDeepenLeft',
+  'MouthCornerSlantRight', 'MouthCornerSlantLeft',
+  'SoftPalateClose', 'ThroatSwallow', 'NeckFlexRight', 'NeckFlexLeft',
+]);
+export const NOT_RECOMMENDED_TEXT =
+  'Not worth creating: no VRCFT module can drive this shape properly.';
+for (const n of NOT_RECOMMENDED) if (!data.order.includes(n)) throw new Error(`NOT_RECOMMENDED: unknown shape ${n}`);
 
 /** Modules that set this shape, in registry order. */
 export function modulesUsing(name) {

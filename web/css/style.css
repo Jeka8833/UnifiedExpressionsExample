@@ -173,6 +173,7 @@ input[type=search]:focus, select:focus, input.num:focus { border-color: var(--ac
 .tabs { display: flex; border-bottom: 1px solid var(--border); flex: none; }
 .tab { flex: 1; background: none; border: none; padding: 10px; color: var(--muted); border-bottom: 2px solid transparent; font-weight: 550; }
 .tab.active { color: var(--text); border-bottom-color: var(--accent); }
+.tabs .shape-set { flex: none; align-self: center; margin: 0 8px; }
 .tab-body { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 
 .toolbar { display: flex; gap: 6px; padding: 10px 10px 6px; }
@@ -261,6 +262,9 @@ input[type=search]:focus, select:focus, input.num:focus { border-color: var(--ac
 .mods-head .k { color: var(--muted); white-space: nowrap; }
 .mods-head .cov-bar { flex: 1; max-width: 140px; }
 .mods-head .link { margin-left: auto; }
+.mods-avoid { color: #ff8a80; }
+button.mod-chip.link-chip { cursor: pointer; font-family: inherit; }
+button.mod-chip.link-chip:hover { color: var(--accent); border-color: var(--accent); }
 .mod-chips { display: flex; flex-wrap: wrap; gap: 3px; }
 .mod-chip { font-size: 11px; padding: 0 6px; border-radius: 4px; background: #7aa2ff1a; border: 1px solid #7aa2ff40; color: var(--text); white-space: nowrap; }
 .small-text.link { font-size: 11.5px; }
@@ -315,6 +319,10 @@ input[type=search]:focus, select:focus, input.num:focus { border-color: var(--ac
 .cov-open.missing { cursor: default; color: var(--muted); font-style: italic; }
 .tag.cov-src { cursor: help; color: var(--r-eyes); border-color: #82aaff55; white-space: nowrap; }
 .cov-open.missing:hover { color: var(--muted); text-decoration: none; }
+.tag.cov-avoid { cursor: help; color: #ff8a80; border-color: #ff8a8055; white-space: nowrap; }
+.cov-table tr.avoid .cov-open { color: var(--muted); text-decoration: line-through; text-decoration-color: #ff8a8099; }
+.cov-avoid-note { color: var(--muted); }
+.cov-avoid-note .tag { cursor: default; }
 .cov-usage { padding: 0 10px 0 8px; min-width: 120px; height: 25px; }
 .cov-usage .mono { width: 20px; text-align: right; font-size: 11.5px; color: var(--muted); }
 .cov-bar { flex: 1; height: 6px; border-radius: 3px; background: var(--bg); border: 1px solid var(--border); overflow: hidden; min-width: 50px; }

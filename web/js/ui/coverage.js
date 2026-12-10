@@ -1,6 +1,8 @@
 import { el } from './dom.js';
 import { REGIONS, regionOf } from '../data/anatomy.js';
-import { MODULES, MODULE_EXPRESSIONS, MODULE_SOURCE, isEyeClosedShape, sourceText } from '../data/modules.js';
+import {
+  MODULES, MODULE_EXPRESSIONS, MODULE_SOURCE, NOT_RECOMMENDED, NOT_RECOMMENDED_TEXT, isEyeClosedShape, sourceText,
+} from '../data/modules.js';
 
 const STORE_KEY = 'bsi.coverage.v1';
 const regionLabel = (id) => REGIONS.find((r) => r.id === id)?.label ?? id;
@@ -175,6 +177,10 @@ export class CoverageView extends EventTarget {
       el('div', { class: 'cov-scroll' }, [this.table]),
       el('div', { class: 'cov-foot' }, [
         this.metaEl,
+        el('span', { class: 'cov-avoid-note' }, [
+          el('span', { class: 'tag cov-avoid', text: "don't create" }),
+          ` Better not to create ${[...NOT_RECOMMENDED].join(', ')}: no module can drive them properly.`,
+        ]),
         el('span', { class: 'muted' }, [
           'EyeClosed* is not a Unified Expression: VRCFT sets it to 1 − eye openness (hover a cell to see the native values a module reads). EyeLook* follows the gaze direction and is not listed. Source: module releases from the ',
           MODULE_SOURCE ? el('a', { href: `https://${MODULE_SOURCE}`, target: '_blank', rel: 'noopener', text: MODULE_SOURCE }) : 'VRCFT registry',
@@ -267,7 +273,7 @@ export class CoverageView extends EventTarget {
       const region = regionOf(n);
       const inModel = !this.modelShapes || this.modelShapes.has(n);
       const tr = el('tr', {
-        class: `${below(n) ? 'below' : ''}${n === this.highlight ? ' flash' : ''}`,
+        class: `${below(n) ? 'below' : ''}${NOT_RECOMMENDED.has(n) ? ' avoid' : ''}${n === this.highlight ? ' flash' : ''}`,
         dataset: { name: n },
       }, [
         el('th', { class: 'cov-name' }, [el('div', { class: 'cov-in' }, [
@@ -277,6 +283,7 @@ export class CoverageView extends EventTarget {
             ? el('button', { class: 'cov-open', text: n, title: `${n} · open in the 3D inspector`, dataset: { act: 'open', name: n } })
             : el('span', { class: 'cov-open missing', text: n, title: `${n} · not a shape of the inspector models (VRCFT legacy / combined shape)` }),
           isEyeClosedShape(n) ? el('span', { class: 'tag cov-src', text: '1 − openness', title: 'Not a Unified Expression: VRCFT sets it to 1 − eye openness. Hover a cell to see which native values the module uses.' }) : null,
+          NOT_RECOMMENDED.has(n) ? el('span', { class: 'tag cov-avoid', text: "don't create", title: NOT_RECOMMENDED_TEXT }) : null,
         ])]),
         el('td', { class: 'cov-usage', title: `${used} of ${nCols} visible modules (${Math.round(p * 100)}%)` }, [el('div', { class: 'cov-in' }, [
           el('div', { class: 'cov-bar' }, [el('span', { style: { width: `${p * 100}%`, opacity: 0.35 + 0.65 * p } })]),

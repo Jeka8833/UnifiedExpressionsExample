@@ -67,7 +67,8 @@ export class Viewer extends EventTarget {
   }
 
   // ------------------------------------------------------------------ model
-  setRig(rig) {
+  /** Show a rig. keepView: keep the camera (same model, other shape set). */
+  setRig(rig, { keepView = false } = {}) {
     if (this.rig) this.offset.remove(this.rig.root);
     this.rig = rig;
     this.offset.add(rig.root);
@@ -84,7 +85,7 @@ export class Viewer extends EventTarget {
     this.settings.range = rig.viewRange;
     this._applyAll();
     rig.dirty = true;
-    this.setView('front', false);
+    if (!keepView) this.setView('front', false);
   }
 
   update(partial) {

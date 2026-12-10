@@ -8,6 +8,7 @@ import { CoverageView } from './ui/coverage.js';
 import { $, $$, el, toast, fmtLen } from './ui/dom.js';
 import { downloadBlob, downloadJSON, poseJSON } from './exporters.js';
 import { FaceTracker } from './webcam.js';
+import { ARKIT_SHAPE_SET } from './data/arkit.js';
 
 const SETTINGS_KEY = 'bsi.settings.v1';
 const KIND_COLORS = { face: 'var(--r-lips)', tongue: 'var(--r-tongue)', generic: 'var(--r-other)' };
@@ -19,7 +20,16 @@ const state = {
   active: null,
   activateToken: 0,
   tracker: null,
+  shapeSet: 'ue', // 'ue' (Unified Expressions, the GLB as it is) | 'arkit' (ARKit 52, built from it)
 };
+
+const SHAPE_SETS = [
+  { id: 'ue', label: 'Unified Expressions', title: 'All Unified Expressions base shapes of the model' },
+  { id: 'arkit', label: 'ARKit 52', title: 'Only the official ARKit 52 shapes, each the sum of the Unified Expressions shapes it was split into' },
+];
+/** The shape set used for a model: the main face / tongue models follow the toggle, the rest stay as they are. */
+const setOf = (entry) => (!entry.hidden && (entry.kind === 'face' || entry.kind === 'tongue') ? state.shapeSet : 'ue');
+const rigKey = (entry) => `${entry.id}|${setOf(entry)}`;
 
 const viewer = new Viewer($('#viewport'), $('#canvas'));
 const morphPanel = new MorphPanel({
@@ -48,10 +58,12 @@ function saveSettings() {
     JSON.stringify({
       viewer: { mode: s.mode, axis: s.axis, wire: s.wire, ghost: s.ghost, axes: s.axes, xray: s.xray, vectors: s.vectors, autoRotate: s.autoRotate },
       tracker: t,
+      shapeSet: state.shapeSet,
     }),
   );
 }
 Object.assign(viewer.settings, saved.viewer ?? {});
+if (SHAPE_SETS.some((s) => s.id === saved.shapeSet)) state.shapeSet = saved.shapeSet;
 
 // ====================================================================== startup
 async function main() {
@@ -175,28 +187,29 @@ function buildGlbLinks() {
 }
 
 async function ensureRig(entry) {
-  if (state.rigs.has(entry.id)) return state.rigs.get(entry.id);
-  if (state.loading.has(entry.id)) return state.loading.get(entry.id);
+  const key = rigKey(entry);
+  if (state.rigs.has(key)) return state.rigs.get(key);
+  if (state.loading.has(key)) return state.loading.get(key);
   const p = (async () => {
     const gltf = await loadGltf(entry.url);
-    const rig = new MorphRig(entry, gltf);
-    state.rigs.set(entry.id, rig);
+    const rig = new MorphRig(entry, gltf, { shapeSet: setOf(entry) === 'arkit' ? ARKIT_SHAPE_SET : null });
+    state.rigs.set(key, rig);
     if (!entry.hidden) updateCoverageShapes();
     return rig;
   })();
-  state.loading.set(entry.id, p);
+  state.loading.set(key, p);
   try {
     return await p;
   } finally {
-    state.loading.delete(entry.id);
+    state.loading.delete(key);
   }
 }
 
-async function activate(id) {
+async function activate(id, { keepView = false } = {}) {
   const entry = state.entries.find((e) => e.id === id);
   if (!entry) return;
   const token = ++state.activateToken;
-  let rig = state.rigs.get(id);
+  let rig = state.rigs.get(rigKey(entry));
   if (!rig) {
     showLoading(`Loading ${entry.name}…`);
     try {
@@ -211,12 +224,45 @@ async function activate(id) {
   if (token !== state.activateToken) return;
   hideLoading();
   state.active = rig;
-  viewer.setRig(rig);
+  viewer.setRig(rig, { keepView });
   morphPanel.setRig(rig);
   buildModelTabs();
   updateVariantWarning();
   syncShadingUI();
   updateHud();
+}
+
+// ====================================================================== shape set (Unified Expressions / ARKit 52)
+function buildShapeSetSeg() {
+  $('#shapeSetSeg').replaceChildren(
+    ...SHAPE_SETS.map((s) => el('button', { text: s.label, title: s.title, dataset: { set: s.id }, onclick: () => setShapeSet(s.id) })),
+  );
+  syncShapeSetSeg();
+}
+
+function syncShapeSetSeg() {
+  for (const b of $$('#shapeSetSeg button')) b.classList.toggle('active', b.dataset.set === state.shapeSet);
+}
+
+/** Switch the shape set; the active model is rebuilt with the same camera and the matching shape selected. */
+async function setShapeSet(id) {
+  if (id === state.shapeSet) return;
+  const old = state.active;
+  const oldName = old && morphPanel.selected >= 0 ? old.names[morphPanel.selected] : null;
+  const oldSources = old && morphPanel.selected >= 0 ? old.sources[morphPanel.selected] ?? [] : [];
+  state.shapeSet = id;
+  syncShapeSetSeg();
+  saveSettings();
+  if (!old || setOf(old.entry) === (old.shapeSet === 'arkit' ? 'arkit' : 'ue')) return; // e.g. a reference variant
+  await activate(old.entry.id, { keepView: true });
+  const rig = state.active;
+  if (!rig || rig === old) return;
+  rig.viewRange = old.viewRange;
+  viewer.update({ range: old.viewRange });
+  syncShadingUI();
+  // ARKit -> UE: select the first part of the old shape; UE -> ARKit: the shape containing it.
+  const i = id === 'arkit' ? rig.indexOfSource(oldName) : rig.indexOf(oldSources[0] ?? oldName);
+  if (i >= 0) morphPanel.reveal(i);
 }
 
 function showLoading(text) {
@@ -284,7 +330,7 @@ function setView(v, push = false) {
 
 function updateCoverageShapes() {
   const names = [];
-  for (const [id, rig] of state.rigs) if (!state.entries.find((e) => e.id === id)?.hidden) names.push(...rig.names);
+  for (const rig of state.rigs.values()) if (!rig.entry.hidden) names.push(...rig.sourceNames);
   coverage.setModelShapes(names);
 }
 
@@ -293,10 +339,11 @@ async function openShape(name) {
   setView('inspector', true);
   for (const entry of state.entries.filter((e) => !e.hidden)) {
     const rig = await ensureRig(entry).catch(() => null);
-    const i = rig?.indexOf(name) ?? -1;
+    const i = rig?.indexOfSource(name) ?? -1;
     if (i < 0) continue;
     if (state.active !== rig) await activate(entry.id);
     if (state.active === rig) morphPanel.reveal(i);
+    if (rig.names[i] !== name) toast(`${name} is part of ${rig.names[i]} in the ARKit 52 set`);
     return;
   }
   toast(`${name} is not a shape of the inspector models`);
@@ -318,6 +365,7 @@ const rangeToSens = (range) => {
 };
 
 function buildStaticControls() {
+  buildShapeSetSeg();
   const shading = $('#shadingSeg');
   shading.replaceChildren(
     ...SHADING_MODES.map((m) =>
@@ -445,7 +493,7 @@ function updateHud() {
   const units = rig.units;
   const lines = [
     `<b>${escapeHtml(rig.entry.name)}</b> · ${rig.vertexCount.toLocaleString()} verts · ${Math.round(rig.triangleCount).toLocaleString()} tris`,
-    `${rig.names.length} shapes · <b>${rig.activeCount()}</b> active · max |Δ| <b>${fmtLen(rig.maxDisp, units)}</b>`,
+    `${rig.names.length} ${rig.shapeSet === 'arkit' ? 'ARKit ' : ''}shapes · <b>${rig.activeCount()}</b> active · max |Δ| <b>${fmtLen(rig.maxDisp, units)}</b>`,
   ];
   if (rig.solo >= 0) lines.push(`<span class="solo-tag">solo: ${escapeHtml(rig.names[rig.solo])}</span>`);
   if (state.tracker?.running) {
@@ -570,10 +618,11 @@ function setupTracking() {
     badge.className = `badge ${d.faceFound ? 'ok' : 'lost'}`;
     if (performance.now() - hudTick > 500) { hudTick = performance.now(); updateHud(); }
     if (!d.faceFound) return;
-    const face = [...state.rigs.values()].find((r) => r.kind === 'face');
+    const faceEntry = state.entries.find((x) => !x.hidden && x.kind === 'face');
+    const face = state.active?.kind === 'face' ? state.active : faceEntry && state.rigs.get(rigKey(faceEntry));
     if (face) {
       let changed = false;
-      for (const [name, v] of d.weights) {
+      for (const [name, v] of face.shapeSet === 'arkit' ? d.arkitWeights : d.weights) {
         const i = face.indexOf(name);
         if (i >= 0 && face.manual[i] !== v) { face.manual[i] = v; changed = true; }
       }
