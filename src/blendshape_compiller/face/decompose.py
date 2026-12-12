@@ -16,6 +16,7 @@ from blendshape_compiller.config import (
     DEFAULT_FACE_NEUTRAL,
     DEFAULT_MAX_FACES,
     DEFAULT_MAX_VERTS,
+    DEFAULT_SPLIT_LAYOUT_VERTS,
 )
 from blendshape_compiller.face.mappings import ONE_TO_ONE_MAPPINGS
 from blendshape_compiller.face.obj_io import ObjMesh, read_obj, read_obj_vertices, write_obj
@@ -28,6 +29,9 @@ class DecomposeConfig:
     neutral_file: str = DEFAULT_FACE_NEUTRAL
     max_verts: int | None = DEFAULT_MAX_VERTS
     max_faces: int | None = DEFAULT_MAX_FACES
+    # Vertices [0:layout_verts] give the centre line and bounding box used for the split
+    # borders; None = the whole cropped mesh.
+    layout_verts: int | None = DEFAULT_SPLIT_LAYOUT_VERTS
     feather_x_ratio: float = 0.05
     mouth_feather_edges: float = 1.5
     feather_y_ratio: float = 0.015
@@ -63,7 +67,13 @@ def _probe_centroid(
 
 
 def _geodesic_mouth_weights(
-    mesh: ObjMesh, x_center: float, left_sign: float, y_hint: float, feather_edges: float
+    mesh: ObjMesh,
+    x_center: float,
+    left_sign: float,
+    y_hint: float,
+    feather_edges: float,
+    bbox_w: float,
+    bbox_h: float,
 ) -> np.ndarray | None:
     verts = mesh.vertices
     n = len(verts)
@@ -94,8 +104,6 @@ def _geodesic_mouth_weights(
             if curr == start and len(lp) >= 6:
                 loops.append(lp)
 
-    bbox_w = max(float(np.ptp(verts[:, 0])), 1e-6)
-    bbox_h = max(float(np.ptp(verts[:, 1])), 1e-6)
     candidates = []
     for lp in loops:
         pts = verts[lp]
@@ -156,9 +164,11 @@ def run(cfg: DecomposeConfig) -> Path:
             max_verts=cfg.max_verts,
         )
 
-    x_center = float(verts[:, 0].mean())
-    bbox_w = max(float(np.ptp(verts[:, 0])), 1e-6)
-    bbox_h = max(float(np.ptp(verts[:, 1])), 1e-6)
+    layout = verts[: n if cfg.layout_verts is None else min(cfg.layout_verts, n)]
+    x_center = float(layout[:, 0].mean())
+    bbox_w = max(float(np.ptp(layout[:, 0])), 1e-6)
+    bbox_h = max(float(np.ptp(layout[:, 1])), 1e-6)
+    y_min = float(layout[:, 1].min())
 
     c_l = _probe_centroid(
         verts,
@@ -176,13 +186,13 @@ def run(cfg: DecomposeConfig) -> Path:
     y_mouth = (
         0.5 * (c_u[1] + c_d[1])
         if (c_u is not None and c_d is not None)
-        else float(verts[:, 1].min()) + 0.28 * bbox_h
+        else y_min + 0.28 * bbox_h
     )
 
     feather_x = cfg.feather_x_ratio * bbox_w
     feather_y = cfg.feather_y_ratio * bbox_h
     w_upper = _geodesic_mouth_weights(
-        neutral, x_center, left_sign, y_mouth, cfg.mouth_feather_edges
+        neutral, x_center, left_sign, y_mouth, cfg.mouth_feather_edges, bbox_w, bbox_h
     )
     if w_upper is None:
         print("WARN: mouth hole contour not found, using y_mouth plane", file=sys.stderr)
@@ -241,13 +251,13 @@ def run(cfg: DecomposeConfig) -> Path:
         if not src_path.is_file():
             continue
         src_v = _read_src(src_path)
-        disps = np.linalg.norm(src_v - verts, axis=1)
+        disps = np.linalg.norm(src_v[: len(layout)] - layout, axis=1)
         max_d = float(disps.max())
         mask = disps >= 0.1 * max_d
         mid_x = 0.15 * bbox_w
         if max_d > 0.0 and np.any(mask):
-            order = np.argsort(np.abs(verts[mask, 0] - x_center), kind="mergesort")
-            xs, ds = np.abs(verts[mask, 0] - x_center)[order], disps[mask][order]
+            order = np.argsort(np.abs(layout[mask, 0] - x_center), kind="mergesort")
+            xs, ds = np.abs(layout[mask, 0] - x_center)[order], disps[mask][order]
             hits = np.flatnonzero(np.cumsum(ds) >= 0.25 * ds.sum())
             if len(hits):
                 mid_x = float(xs[hits[0]])

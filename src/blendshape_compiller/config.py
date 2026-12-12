@@ -29,8 +29,13 @@ CLAIRE_TONGUE_NPZ_SHA256 = (
     "82032cb3a4f08d1f6e543ce80e8d9587aca8394b8cc009384ef21db19a90450e"
 )
 
-DEFAULT_MAX_VERTS = 6706
-DEFAULT_MAX_FACES = 6560
+# ICT-FaceKit crop: geometry #0 "Face" + #1 "Head and Neck" of the upstream README,
+# i.e. vertex indices [0:11247] and polygon indices [0:11143] (both inclusive).
+DEFAULT_MAX_VERTS = 11248
+DEFAULT_MAX_FACES = 11144
+# Frontal face area (the first 6706 vertices). The left/right and inner/outer split
+# borders are measured on it, so adding the head and neck does not move them.
+DEFAULT_SPLIT_LAYOUT_VERTS = 6706
 DEFAULT_FACE_NEUTRAL = "generic_neutral_mesh.obj"
 DEFAULT_TONGUE_NEUTRAL = "neutral.obj"
 
@@ -113,7 +118,7 @@ class ProjectPaths:
 
     @property
     def face_decomposed_glb(self) -> Path:
-        return self.blender_dir / "face_decomposed.glb"
+        return self.blender_dir / "face.glb"
 
     @property
     def tongue_glb(self) -> Path:

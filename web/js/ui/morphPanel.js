@@ -2,6 +2,8 @@ import { el, fmt } from './dom.js';
 import { REGIONS } from '../data/anatomy.js';
 import { MODULES, isGazeShape, modulesUsing } from '../data/modules.js';
 
+const APPROX_TITLE = 'Approximate shape: transferred from another head model, may contain errors and is not guaranteed to be anatomically correct';
+
 /** Small "used by N modules" badge next to a shape name (nothing for non-standard shapes). */
 function usageBadge(name) {
   if (isGazeShape(name)) {
@@ -52,7 +54,11 @@ export class MorphPanel extends EventTarget {
       const eff = el('div', { class: 'eff' }, [el('span')]);
       const row = el('div', { class: 'morph-row', dataset: { i, region: rig.regions[i] } }, [
         el('span', { class: `dot r-${rig.regions[i]}` }),
-        el('button', { class: 'name', title: name, dataset: { act: 'select' } }, [el('span', { class: 'nm', text: name }), usageBadge(name)]),
+        el('button', { class: 'name', title: name, dataset: { act: 'select' } }, [
+          el('span', { class: 'nm', text: name }),
+          rig.isApprox(i) ? el('small', { class: 'approx', text: '≈', title: APPROX_TITLE, 'aria-label': 'approximate shape' }) : null,
+          usageBadge(name),
+        ]),
         range,
         num,
         el('button', { class: 'icon solo', title: 'Solo: show only this shape', text: 'S', dataset: { act: 'solo' } }),

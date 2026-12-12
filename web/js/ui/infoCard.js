@@ -117,6 +117,13 @@ export function renderInfoCard(root, { rig, index, onFocus, onSolo, onSet, onCov
       kv('Vertices moved', `${st.count.toLocaleString()} / ${rig.vertexCount.toLocaleString()}`),
     ]),
     isArkit ? partsBlock(from, onCoverage) : modulesBlock(name, a.known, onCoverage),
+    rig.isApprox(index) && el('div', { class: 'approx-note small-text' }, [
+      el('b', { text: '≈ Approximate shape. ' }),
+      isArkit
+        ? `Built from transferred shapes (${from.filter((s) => rig.entry.approxShapes.includes(s)).join(', ')}). `
+        : '',
+      rig.entry.approxNote ?? 'It may contain errors and is not guaranteed to be anatomically correct.',
+    ]),
     a.tip && el('div', { class: 'tip' }, [el('strong', { text: 'Sculpting tip  ' }), a.tip]),
     isArkit
       ? el('a', { class: 'doclink', href: ARKIT_DOCS_URL, target: '_blank', rel: 'noopener', text: 'Apple ARKit blend shape reference ↗' })

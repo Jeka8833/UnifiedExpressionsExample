@@ -25,6 +25,8 @@ from blendshape_compiller.svd.convert import run as run_svd
 from blendshape_compiller.svd.decompose import DEFAULT_DIGITS, DEFAULT_RCOND, SvdBackend
 from blendshape_compiller.tongue.extract import TongueExtractConfig
 from blendshape_compiller.tongue.extract import run as run_tongue_extract
+from blendshape_compiller.transfer.shape_transfer import TransferConfig
+from blendshape_compiller.transfer.shape_transfer import run as run_transfer
 
 app = typer.Typer(no_args_is_help=True, help="ICT-FaceKit + Claire Tongue Blender pipeline")
 face_app = typer.Typer(no_args_is_help=True, help="ICT-FaceKit face mesh commands")
@@ -91,15 +93,12 @@ def run(
     skip_face: bool = False,
     skip_tongue: bool = False,
     skip_glb: bool = False,
-    skip_blend: bool = False,
     skip_svd: bool = False,
     no_git: bool = False,
     force_fetch: bool = False,
     face_scale: float = 1.0,
     tongue_scale: float = 1.0,
     precision: GlbPrecision = typer.Option(GlbPrecision.F32, help=PRECISION_HELP),
-    animate_shapekeys: bool = False,
-    blender_bin: Optional[Path] = None,
     data_dir: Optional[Path] = None,
     output_dir: Optional[Path] = None,
 ) -> None:
@@ -246,6 +245,81 @@ def tongue_extract(
             ma or paths.maya_ace_ma_path,
             output_dir or paths.tongue_obj_dir,
             scale,
+        )
+    )
+
+
+@app.command()
+def transfer(
+    source_neutral: Path = typer.Argument(..., help="Neutral OBJ of the source model"),
+    target: Path = typer.Argument(..., help="Neutral of the target model: .obj or .glb"),
+    shapes: list[Path] = typer.Option(
+        [], "--shape", "-s", help="Source shape OBJ (same vertex order as the neutral); repeatable"
+    ),
+    shape_glob: Optional[str] = typer.Option(
+        None, help="Glob for source shapes, relative to the neutral's folder, e.g. '*_HeadOnly.obj'"
+    ),
+    output_dir: Optional[Path] = typer.Option(None, "--out", "-o", help="Write OBJs here"),
+    output_glb: Optional[Path] = typer.Option(
+        None, help="Write a copy of the GLB target (or of --base-glb) with the shapes added as morph targets"
+    ),
+    base_glb: Optional[Path] = typer.Option(
+        None,
+        help="OBJ target only: GLB exported from that OBJ, copied to --output-glb; the shapes are "
+        "computed on the float64 OBJ and stored with one float32 rounding",
+    ),
+    target_mesh: Optional[str] = typer.Option(None, help="GLB mesh index or name"),
+    source_group: list[str] = typer.Option(
+        [], help="Use only these OBJ groups of the source neutral as the surface; repeatable"
+    ),
+    landmarks: Optional[Path] = typer.Option(
+        None, help="JSON list of [source_vertex, target_vertex] pairs (0-based)"
+    ),
+    forward: str = typer.Option("+z", help="Axis the faces look along (initial alignment)"),
+    init_scale: float = typer.Option(1.0, help="Target -> source scale guess (e.g. 100 for m -> cm)"),
+    no_scale: bool = typer.Option(False, help="Rigid fit without uniform scale"),
+    normal_cos: float = typer.Option(0.5, help="Min cosine between matched normals"),
+    smooth: int = typer.Option(0, help="Laplacian smoothing passes over the transferred deltas"),
+    strip_prefix: str = typer.Option("", help="Remove this prefix from shape names"),
+    strip_suffix: str = typer.Option("", help="Remove this suffix from shape names"),
+    rename: list[str] = typer.Option([], help="OLD=NEW shape name; repeatable"),
+    replace: bool = typer.Option(False, help="Overwrite GLB morph targets with the same name"),
+) -> None:
+    """Transfer blendshapes from one mesh to another with a different topology."""
+    paths = list(shapes)
+    if shape_glob:
+        paths += sorted(source_neutral.parent.glob(shape_glob))
+    paths = [p for p in dict.fromkeys(paths) if p.resolve() != source_neutral.resolve()]
+    if not paths:
+        raise typer.BadParameter("No source shapes: pass --shape or --shape-glob")
+    if output_dir is None and output_glb is None:
+        raise typer.BadParameter("Pass --out and/or --output-glb")
+    names = {}
+    for item in rename:
+        old, sep, new = item.partition("=")
+        if not sep:
+            raise typer.BadParameter(f"--rename expects OLD=NEW, got '{item}'")
+        names[old.strip()] = new.strip()
+    run_transfer(
+        TransferConfig(
+            source_neutral=source_neutral,
+            source_shapes=paths,
+            target=target,
+            output_dir=output_dir,
+            output_glb=output_glb,
+            base_glb=base_glb,
+            target_mesh=int(target_mesh) if target_mesh and target_mesh.isdigit() else target_mesh,
+            source_groups=source_group or None,
+            landmarks=landmarks,
+            forward=forward,
+            init_scale=init_scale,
+            allow_scale=not no_scale,
+            normal_cos=normal_cos,
+            smooth_iters=smooth,
+            names=names,
+            strip_prefix=strip_prefix,
+            strip_suffix=strip_suffix,
+            replace=replace,
         )
     )
 

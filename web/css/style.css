@@ -219,6 +219,10 @@ input[type=search]:focus, select:focus, input.num:focus { border-color: var(--ac
   border: 1px solid color-mix(in srgb, var(--accent) calc(10% + var(--usage) * 40%), transparent);
   opacity: calc(.45 + var(--usage) * .55);
 }
+/* "≈" mark of approximate shapes (transferred from another model): quiet, details in the tooltip / info card. */
+.approx { flex: none; font-size: 11px; line-height: 1; color: #d9b27a; opacity: .75; cursor: help; }
+.approx-note { color: #d9c4a6; background: #d9b27a0d; border: 1px solid #d9b27a2b; border-radius: 6px; padding: 6px 9px; }
+.approx-note b { color: #e6c08a; font-weight: 600; }
 .uses.eye { color: var(--r-eyes); border-color: #82aaff40; background: none; opacity: .6; }
 .morph-row.muted { opacity: .45; }
 .morph-row.soloed .solo { background: var(--accent-2); color: #111; border-color: var(--accent-2); }

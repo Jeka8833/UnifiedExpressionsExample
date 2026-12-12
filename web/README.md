@@ -117,14 +117,14 @@ Wrangler then prints a note that `wrangler.toml` is not a Pages config and ignor
 and `404.html` work the same way.
 
 Limits (Workers static assets and Pages): 25 MiB per file, 20,000 files on the free plan. The
-largest files are the MediaPipe WASM (~9.4 MB) and `face_decomposed.glb` (~5.6 MB).
+largest files are the MediaPipe WASM (~9.4 MB) and `face_custom.glb` (~12 MB, ~3.9 MB compressed).
 
 ## Models (`models.json`)
 
 ```json
 {
   "models": [
-    { "id": "face",   "name": "Face",   "kind": "face",   "file": "models/face_decomposed.glb", "units": "cm" },
+    { "id": "face",   "name": "Face",   "kind": "face",   "file": "models/face_custom.glb", "units": "cm" },
     { "id": "tongue", "name": "Tongue", "kind": "tongue", "file": "models/tongue_vrcft.glb", "units": "cm" }
   ]
 }
@@ -143,6 +143,7 @@ largest files are the MediaPipe WASM (~9.4 MB) and `face_decomposed.glb` (~5.6 M
 | `description` | tooltip (optional)                                                              |
 | `hidden`      | `true` = not a main tab, only listed under **Other variants** and loaded on demand (optional) |
 | `badge`, `warning` | short label and longer warning shown for hidden variants (optional) |
+| `approxShapes`, `approxNote` | names of GLB shapes that are approximate (for example transferred from another model) and a note about them. They get a small **≈** mark in the shape list and the note in the info card (optional) |
 | `mouthTarget` | `[x, y, z]` in model space, overrides the automatic anchor for the **Mouth** view (optional) |
 
 

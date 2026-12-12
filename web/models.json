@@ -1,13 +1,15 @@
 {
-  "$schema_note": "List of models shown by the inspector. 'file' is resolved relative to this JSON file (models/<name>.glb = output/blender/<name>.glb; the build appends ?v=<content hash>). kind: face | tongue | generic. Optional: mouthTarget [x,y,z] (model space) overrides the 'Mouth' camera anchor; description; units. Optional: hidden (true = only listed under 'Other variants', not preloaded) and warning (shown while the model is open).",
+  "$schema_note": "List of models shown by the inspector. 'file' is resolved relative to this JSON file (models/<name>.glb = output/blender/<name>.glb; the build appends ?v=<content hash>). kind: face | tongue | generic. Optional: mouthTarget [x,y,z] (model space) overrides the 'Mouth' camera anchor; description; units. Optional: hidden (true = only listed under 'Other variants', not preloaded) and warning (shown while the model is open); approxShapes (GLB shape names marked as approximate) and approxNote (shown for them).",
   "models": [
     {
       "id": "face",
       "name": "Face",
       "kind": "face",
-      "file": "models/face_decomposed.glb",
+      "file": "models/face_custom.glb",
       "units": "cm",
-      "description": "ICT FaceKit decomposed into Unified Expressions base shapes (65 morph targets)."
+      "description": "ICT FaceKit decomposed into the 65 Unified Expressions base shapes, plus 15 shapes transferred from another head model (80 morph targets).",
+      "approxShapes": ["CheekSuckLeft", "CheekSuckRight", "JawBackward", "JawClenchLeft", "JawClenchRight", "JawMandibleRaiseLeft", "JawMandibleRaiseRight", "MouthUpperDeepenLeft", "MouthUpperDeepenRight", "NasalConstrictLeft", "NasalConstrictRight", "NasalDilationLeft", "NasalDilationRight", "NeckFlexLeft", "NeckFlexRight"],
+      "approxNote": "Transferred from another head model rather than decomposed from the ICT FaceKit shapes. It may contain errors and is not guaranteed to be anatomically correct."
     },
     {
       "id": "tongue",
