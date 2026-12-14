@@ -30,7 +30,7 @@ ARKit → Unified Expressions correspondence, and a webcam mode that drives the 
 (MediaPipe), and a **Module coverage** table showing which Unified Expressions each VRCFaceTracking
 tracking module sets. The source of the site is in [`web/`](web/) (see [`web/README.md`](web/README.md)).
 
-The face shown there is `face_custom.glb`: the 65 decomposed shapes plus 15 shapes transferred from
+The face shown there is `face_custom.glb`: the 65 decomposed shapes plus 12 shapes transferred from
 another head model (see below). The transferred shapes are marked with **≈** in the shape list; they
 may contain errors and are not guaranteed to be anatomically correct. `face.glb` holds only the 65
 decomposed shapes.
@@ -128,7 +128,7 @@ The `.glb` files in `output/blender/`:
 | File | Shapes | Notes |
 |---|---|---|
 | `face.glb` | 65 | Unified Expressions face |
-| `face_custom.glb` | 80 | The 65 face shapes + 15 extra shapes transferred from another head model with `facekit transfer` (below) |
+| `face_custom.glb` | 77 | The 65 face shapes + 12 extra shapes transferred from another head model with `facekit transfer` (below) |
 | `tongue_vrcft.glb` | 12 | **Unified Expressions tongue**, the main tongue model |
 | `tongue.glb` | 16 | Raw NVIDIA Claire shapes, *not* Unified Expressions (reference only) |
 | `tongue_vrcft_nvidia.glb` | 28 | 16 raw NVIDIA shapes + the 12 Unified Expressions shapes (reference only) |
@@ -167,7 +167,7 @@ The committed files have full rank (`rank == K`):
 | File | Vertices | N | K = rank |
 |---|---|---|---|
 | `face.npz` | 11657 | 34971 | 65 |
-| `face_custom.npz` | 11657 | 34971 | 80 |
+| `face_custom.npz` | 11657 | 34971 | 77 |
 | `tongue.npz` | 5602 | 16806 | 16 |
 | `tongue_vrcft.npz` | 5602 | 16806 | 12 |
 | `tongue_vrcft_nvidia.npz` | 5602 | 16806 | 28 |

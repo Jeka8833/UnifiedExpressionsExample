@@ -7,8 +7,21 @@
       "kind": "face",
       "file": "models/face_custom.glb",
       "units": "cm",
-      "description": "ICT FaceKit decomposed into the 65 Unified Expressions base shapes, plus 15 shapes transferred from another head model (80 morph targets).",
-      "approxShapes": ["CheekSuckLeft", "CheekSuckRight", "JawBackward", "JawClenchLeft", "JawClenchRight", "JawMandibleRaiseLeft", "JawMandibleRaiseRight", "MouthUpperDeepenLeft", "MouthUpperDeepenRight", "NasalConstrictLeft", "NasalConstrictRight", "NasalDilationLeft", "NasalDilationRight", "NeckFlexLeft", "NeckFlexRight"],
+      "description": "ICT FaceKit decomposed into the 65 Unified Expressions base shapes, plus 12 shapes transferred from another head model (77 morph targets).",
+      "approxShapes": [
+        "CheekSuckLeft",
+        "CheekSuckRight",
+        "JawBackward",
+        "JawClench",
+        "MouthUpperDeepenLeft",
+        "MouthUpperDeepenRight",
+        "NasalConstrictLeft",
+        "NasalConstrictRight",
+        "NasalDilationLeft",
+        "NasalDilationRight",
+        "NeckFlexLeft",
+        "NeckFlexRight"
+      ],
       "approxNote": "Transferred from another head model rather than decomposed from the ICT FaceKit shapes. It may contain errors and is not guaranteed to be anatomically correct."
     },
     {
