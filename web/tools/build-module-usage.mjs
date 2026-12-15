@@ -3,15 +3,15 @@
 //
 //   node tools/build-module-usage.mjs [input.md] [output.json]
 //
-// Per module the markdown has a "## <name>" heading, "- Версия в реестре: <version>" and either
-//   Unified Expressions на выходе — <N>:
+// Per module the markdown has a "## <name>" heading, "- Registry version: <version>" and either
+//   Unified Expressions output — <N>:
 //   ```
 //   Name, Name, ...
 //   ```
-// or "Unified Expressions на выходе: нет ..." for eye-only modules. The count N is checked.
+// or "Unified Expressions output: none ..." for eye-only modules. The count N is checked.
 //
 // EyeClosedLeft / EyeClosedRight are not expressions: VRCFT sets them to 1 − Eye.Openness. They come
-// from the "## EyeClosedLeft / EyeClosedRight — сводка" table (module | variant | left ← | right ←).
+// from the "## EyeClosedLeft / EyeClosedRight — summary" table (module | variant | left ← | right ←).
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -23,17 +23,7 @@ const output = path.resolve(process.argv[3] ?? path.join(root, 'js/data/vrcftMod
 const lines = fs.readFileSync(input, 'utf8').split(/\r?\n/);
 const source = /\(([a-z0-9.-]+\.[a-z]{2,})\)/i.exec(lines[0] ?? '')?.[1] ?? null;
 
-// Variant labels are shown on the (English) site: translate the Russian words used in them.
-const VARIANT_WORDS = [
-  ['два глаза', 'two eyes'], ['один глаз', 'single eye'], ['по умолчанию', 'default'],
-  ['нет данных о выражениях', 'no expression data'], ['модуль:', 'module:'], ['приложение:', 'app:'],
-];
-const variantLabel = (v) => {
-  if (!v || v === '—') return null;
-  for (const [ru, en] of VARIANT_WORDS) v = v.replaceAll(ru, en);
-  if (/[а-яё]/i.test(v)) throw new Error(`Untranslated EyeClosed variant: "${v}"`);
-  return v;
-};
+const variantLabel = (v) => (!v || v === '—' ? null : v);
 const sourceList = (cell) => (cell === '—' ? [] : cell.split(',').map((x) => x.trim()).filter(Boolean));
 
 // VRCFaceTracking.Core.Params.Expressions.UnifiedExpressions, in enum order (without Max). Every one of
@@ -77,18 +67,18 @@ for (let i = 0; i < lines.length; i++) {
   }
   if (inEyeTable) {
     const cells = line.startsWith('|') ? line.split('|').slice(1, -1).map((c) => c.trim()) : null;
-    if (!cells || cells.length !== 4 || cells[0] === 'Модуль' || /^-+$/.test(cells[0])) continue;
+    if (!cells || cells.length !== 4 || cells[0] === 'Module' || /^-+$/.test(cells[0])) continue;
     const [name, variant, left, right] = cells;
     if (!eyeClosed.has(name)) eyeClosed.set(name, []);
     eyeClosed.get(name).push({ variant: variantLabel(variant), left: sourceList(left), right: sourceList(right) });
     continue;
   }
   if (!cur) continue;
-  const ver = /^- Версия в реестре:\s*(.+)$/.exec(line);
+  const ver = /^- Registry version:\s*(.+)$/.exec(line);
   if (ver) cur.version = ver[1].trim();
-  if (/^- Только глаза/.test(line)) cur.eyeOnly = true;
-  if (/^Unified Expressions на выходе:\s*нет/.test(line)) cur.expressions = [];
-  const out = /^Unified Expressions на выходе — (\d+):/.exec(line);
+  if (/^- Eyes only/.test(line)) cur.eyeOnly = true;
+  if (/^Unified Expressions output:\s*none/.test(line)) cur.expressions = [];
+  const out = /^Unified Expressions output — (\d+):/.exec(line);
   if (out) {
     if (lines[i + 1]?.trim() !== '```') throw new Error(`${cur.name}: expected a code block after line ${i + 1}`);
     const body = [];
@@ -102,7 +92,7 @@ for (let i = 0; i < lines.length; i++) {
 }
 
 for (const m of modules) {
-  if (!m.expressions) throw new Error(`${m.name}: no "Unified Expressions на выходе" section`);
+  if (!m.expressions) throw new Error(`${m.name}: no "Unified Expressions output" section`);
   m.eyeClosed = eyeClosed.get(m.name) ?? [];
   eyeClosed.delete(m.name);
 }
