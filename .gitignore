@@ -1,3 +1,34 @@
-/.venv/
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+/build/
+/dist/
+.venv/
+venv/
+
+# Test and lint caches
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Local environment files (the example stays in the repository)
+.env
+.env.*
+!.env.example
+
+# IDE and local tools
+.idea/
+.vscode/
+.claude/
+
+# OS
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Project data: downloads and intermediate results
 /data/
-/.idea/
+/output/transfer/
