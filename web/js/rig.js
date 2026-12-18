@@ -303,10 +303,15 @@ export class MorphRig {
     return this._ci.get(String(name).toLowerCase()) ?? -1;
   }
 
-  /** True if shape `i` is built from a GLB target the model entry lists in `approxShapes`. */
-  isApprox(i) {
-    const approx = this.entry.approxShapes;
-    return !!approx?.length && (this.sources[i] ?? [this.names[i]]).some((src) => approx.includes(src));
+  /**
+   * `approx` groups of the model entry that shape `i` is built from, each with `used` = its GLB targets
+   * in that group. Empty for an exact shape.
+   */
+  approxGroups(i) {
+    const sources = this.sources[i] ?? [this.names[i]];
+    return (this.entry.approx ?? [])
+      .map((group) => ({ ...group, used: sources.filter((src) => group.shapes.includes(src)) }))
+      .filter((group) => group.used.length);
   }
 
   /** Index of the shape built from the GLB target `name` (itself, or the shape-set shape containing it). */

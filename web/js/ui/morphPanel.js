@@ -2,7 +2,6 @@ import { el, fmt } from './dom.js';
 import { REGIONS } from '../data/anatomy.js';
 import { MODULES, isGazeShape, modulesUsing } from '../data/modules.js';
 
-const APPROX_TITLE = 'Approximate shape: transferred from another head model, may contain errors and is not guaranteed to be anatomically correct';
 
 /** Small "used by N modules" badge next to a shape name (nothing for non-standard shapes). */
 function usageBadge(name) {
@@ -49,6 +48,7 @@ export class MorphPanel extends EventTarget {
   _build() {
     const rig = this.rig;
     this.rows = rig.names.map((name, i) => {
+      const approx = rig.approxGroups(i);
       const range = el('input', { type: 'range', min: 0, max: 1, step: 0.01, value: 0, 'aria-label': `${name} weight` });
       const num = el('input', { type: 'number', min: -1, max: 2, step: 0.05, value: 0, class: 'num', 'aria-label': `${name} value` });
       const eff = el('div', { class: 'eff' }, [el('span')]);
@@ -56,7 +56,7 @@ export class MorphPanel extends EventTarget {
         el('span', { class: `dot r-${rig.regions[i]}` }),
         el('button', { class: 'name', title: name, dataset: { act: 'select' } }, [
           el('span', { class: 'nm', text: name }),
-          rig.isApprox(i) ? el('small', { class: 'approx', text: '≈', title: APPROX_TITLE, 'aria-label': 'approximate shape' }) : null,
+          approx.length ? el('small', { class: 'approx', text: '≈', title: approx.map((g) => g.tooltip).join('\n'), 'aria-label': 'approximate shape' }) : null,
           usageBadge(name),
         ]),
         range,

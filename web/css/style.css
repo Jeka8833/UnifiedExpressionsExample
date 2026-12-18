@@ -916,7 +916,7 @@ input[type=search]:focus, select:focus, input.num:focus {
     opacity: calc(.45 + var(--usage) * .55);
 }
 
-/* "≈" mark of approximate shapes (transferred from another model): quiet, details in the tooltip / info card. */
+/* "≈" mark of approximate shapes (transferred from another model or made by AI): quiet, details in the tooltip / info card. */
 .approx {
     flex: none;
     font-size: 11px;

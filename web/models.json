@@ -1,5 +1,5 @@
 {
-  "$schema_note": "List of models shown by the inspector. 'file' is resolved relative to this JSON file (models/<name>.glb = output/blender/<name>.glb; the build appends ?v=<content hash>). kind: face | tongue | generic. Optional: mouthTarget [x,y,z] (model space) overrides the 'Mouth' camera anchor; description; units. Optional: hidden (true = only listed under 'Other variants', not preloaded) and warning (shown while the model is open); approxShapes (GLB shape names marked as approximate) and approxNote (shown for them).",
+  "$schema_note": "List of models shown by the inspector. 'file' is resolved relative to this JSON file (models/<name>.glb = output/blender/<name>.glb; the build appends ?v=<content hash>). kind: face | tongue | generic. Optional: mouthTarget [x,y,z] (model space) overrides the 'Mouth' camera anchor; description; units. Optional: hidden (true = only listed under 'Other variants', not preloaded) and warning (shown while the model is open); approx (groups of approximate GLB shapes: shapes = GLB shape names, tooltip = text of the ≈ mark in the shape list, note = text in the info card).",
   "models": [
     {
       "id": "face",
@@ -7,22 +7,41 @@
       "kind": "face",
       "file": "models/face_custom.glb",
       "units": "cm",
-      "description": "ICT FaceKit decomposed into the 65 Unified Expressions base shapes, plus 12 shapes transferred from another head model (77 morph targets).",
-      "approxShapes": [
-        "CheekSuckLeft",
-        "CheekSuckRight",
-        "JawBackward",
-        "JawClench",
-        "MouthUpperDeepenLeft",
-        "MouthUpperDeepenRight",
-        "NasalConstrictLeft",
-        "NasalConstrictRight",
-        "NasalDilationLeft",
-        "NasalDilationRight",
-        "NeckFlexLeft",
-        "NeckFlexRight"
-      ],
-      "approxNote": "Transferred from another head model rather than decomposed from the ICT FaceKit shapes. It may contain errors and is not guaranteed to be anatomically correct."
+      "description": "ICT FaceKit decomposed into the 65 Unified Expressions base shapes, plus 12 shapes transferred from another head model and 8 shapes made by Claude Code (85 morph targets). The extra shapes may be inaccurate.",
+      "approx": [
+        {
+          "shapes": [
+            "CheekSuckLeft",
+            "CheekSuckRight",
+            "JawBackward",
+            "JawClench",
+            "MouthUpperDeepenLeft",
+            "MouthUpperDeepenRight",
+            "NasalConstrictLeft",
+            "NasalConstrictRight",
+            "NasalDilationLeft",
+            "NasalDilationRight",
+            "NeckFlexLeft",
+            "NeckFlexRight"
+          ],
+          "tooltip": "Approximate shape: transferred from another head model, may contain errors and is not guaranteed to be anatomically correct",
+          "note": "Transferred from another head model rather than decomposed from the ICT FaceKit shapes. It may contain errors and is not guaranteed to be anatomically correct."
+        },
+        {
+          "shapes": [
+            "JawMandibleRaise",
+            "LipSuckCornerRight",
+            "LipSuckCornerLeft",
+            "MouthCornerSlantRight",
+            "MouthCornerSlantLeft",
+            "MouthTightenerRight",
+            "MouthTightenerLeft",
+            "ThroatSwallow"
+          ],
+          "tooltip": "Approximate shape: made by Claude Code (AI), so it may be inaccurate",
+          "note": "Made by Claude Code (AI) rather than decomposed from the ICT FaceKit shapes, so it may be inaccurate and is not guaranteed to be anatomically correct."
+        }
+      ]
     },
     {
       "id": "tongue",

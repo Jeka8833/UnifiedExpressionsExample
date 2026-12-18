@@ -143,7 +143,7 @@ largest files are the MediaPipe WASM (~9.4 MB) and `face_custom.glb` (~12 MB, ~3
 | `description` | tooltip (optional)                                                              |
 | `hidden`      | `true` = not a main tab, only listed under **Other variants** and loaded on demand (optional) |
 | `badge`, `warning` | short label and longer warning shown for hidden variants (optional) |
-| `approxShapes`, `approxNote` | names of GLB shapes that are approximate (for example transferred from another model) and a note about them. They get a small **≈** mark in the shape list and the note in the info card (optional) |
+| `approx` | groups of approximate GLB shapes (transferred from another model, made by AI, …): `{ shapes, tooltip, note }`. The shapes get a small **≈** mark with the `tooltip` in the shape list and the `note` in the info card (optional) |
 | `mouthTarget` | `[x, y, z]` in model space, overrides the automatic anchor for the **Mouth** view (optional) |
 
 
